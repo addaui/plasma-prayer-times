@@ -67,7 +67,7 @@ var PRESETS = [
         gradientTop: "#2F1838",
         gradientBottom: "#1A0D24",
         text: "#FAEDF0",
-        muted: "#DCCBDE",
+        muted: "#E2D3E4",
         accent: "#FFB27A",
         onAccent: "#2A1230",
         track: "#4A3154",

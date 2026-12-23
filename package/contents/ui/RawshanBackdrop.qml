@@ -81,8 +81,8 @@ Item {
 
             // Light spilling through the whole screen.
             var glow = ctx.createRadialGradient(lx, ly, 0, lx, ly, reach);
-            glow.addColorStop(0, rgba(light.color, 0.42 * light.strength));
-            glow.addColorStop(0.3, rgba(light.color, 0.09 * light.strength));
+            glow.addColorStop(0, rgba(light.color, 0.36 * light.strength));
+            glow.addColorStop(0.3, rgba(light.color, 0.07 * light.strength));
             glow.addColorStop(1, rgba(light.color, 0));
             ctx.fillStyle = glow;
             ctx.fillRect(0, 0, width, height);
@@ -100,7 +100,7 @@ Item {
                     var d = Math.sqrt((x - lx) * (x - lx) + (y - ly) * (y - ly)) / reach;
                     var lit = Math.pow(Math.max(0, 1 - d), 3) * light.strength;
                     Khatam.trace(ctx, x, y, s / 2);
-                    ctx.fillStyle = rgba(light.color, 0.025 + 0.42 * lit);
+                    ctx.fillStyle = rgba(light.color, 0.025 + 0.34 * lit);
                     ctx.fill();
                 }
             }
