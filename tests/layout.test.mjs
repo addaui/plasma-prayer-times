@@ -250,7 +250,7 @@ test("bundled icons and applet metadata are complete", () => {
     assert.ok(existsSync(resolve(root, "package/contents", metadata.KPlugin.Icon.replace(/^\//, ""))));
     // No Thmanyah font files may be bundled in the package.
     const fontDir = resolve(root, "package/contents/fonts");
-    for (const name of ["ReemKufi-Variable.ttf", "OFL-ReemKufi.txt", "Vazirmatn-Variable.ttf", "OFL-Vazirmatn.txt"]) {
+    for (const name of ["ReemKufi-Variable.ttf", "OFL-ReemKufi.txt", "Vazirmatn-Variable.ttf", "OFL-Vazirmatn.txt", "NotoNaskhArabic-Variable.ttf", "OFL-NotoNaskhArabic.txt"]) {
         assert.ok(existsSync(resolve(fontDir, name)), name);
     }
 });
@@ -258,7 +258,8 @@ test("bundled icons and applet metadata are complete", () => {
 test("theme presets have accessible token contrasts", () => {
     const list = ThemePresets.list();
     assert.equal(list.length, 4);
-    assert.deepEqual(list.map(t => t.id), ["sahar", "layl", "nur", "fajr"]);
+    assert.deepEqual(list.map(t => t.id), ["sahar", "fajr", "layl", "rawshan"], "two light, two dark");
+    assert.equal(ThemePresets.get("nur").id, "nur", "a retired theme still resolves for saved settings");
     const luminance = hex => {
         const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
             .map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));

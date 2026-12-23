@@ -1,6 +1,6 @@
 # AGENTS.md — Prayer Times Plasma widget
 
-Offline prayer-times widget for **KDE Plasma 6** (`org.addaui.prayertimes`), currently **v0.6.0**, installed for the current user. It is a pure QML + JavaScript KPackage: `package/` is the installable widget, `README.md` describes user-facing behavior, and `docs/DEVELOPMENT.md` is the deep engineering guide.
+Offline prayer-times widget for **KDE Plasma 6** (`org.addaui.prayertimes`), currently **v0.7.0**, installed for the current user. It is a pure QML + JavaScript KPackage: `package/` is the installable widget, `README.md` describes user-facing behavior, and `docs/DEVELOPMENT.md` is the deep engineering guide.
 
 ## Read the right reference before changing code
 
@@ -15,7 +15,7 @@ Offline prayer-times widget for **KDE Plasma 6** (`org.addaui.prayertimes`), cur
 Fedora 45, KDE Plasma 6.8.4, Qt 6.12.1, Wayland. Qt tools live in `/usr/lib64/qt6/bin` and are **not on `PATH`**: `qml`, `qmltestrunner`, `qmllint`. `plasmawindowed` and `kpackagetool6` are on `PATH`; `plasmoidviewer` is not installed. This is a local git repository with no remote yet. Qt logs go to the journal unless `QT_FORCE_STDERR_LOGGING=1` is set, so an empty stderr proves nothing.
 
 ```bash
-# Node unit tests (42)
+# Node unit tests (45)
 node --test tests/*.test.mjs
 
 # QML tests (21)
@@ -34,6 +34,9 @@ journalctl --user --since '30 sec ago' --no-pager | grep -iE 'plasmawindowed\[.*
 
 # Screenshot the active window, then open the PNG with the read tool
 timeout 10 spectacle -b -n -a -o /tmp/opencode/shot.png
+
+# `spectacle -a` captures whatever window has focus, which may be the user's.
+# Prefer Item.grabToImage() from a harness when you only need the widget.
 
 # Build a .plasmoid archive in dist/
 ./scripts/package.sh
@@ -66,9 +69,9 @@ Standalone/offscreen runs may print `ComboBox: Binding loop detected for propert
 
 - **Offline only.** No network calls at runtime, no accounts, no APIs. Prayer times are calculated locally; location comes from the offline city presets or custom coordinates, using the device's local time zone.
 - **Thmanyah is local-only and never bundled.** Its licence forbids redistributing, hosting, or making the files extractable, and a `.plasmoid` is a plain zip. It is not a default: the user can pick the locally installed family in Appearance. Never add Thmanyah files to `package/`, the repo, or `dist/`.
-- **Typography:** Reem Kufi (`tokens.displayFamily`) is only for the prayer name at size `l` and up; Vazirmatn (`tokens.fontFamily`) is for everything else. Both are bundled under the OFL.
+- **Typography:** Reem Kufi (`tokens.displayFamily`) is only for the prayer name at size `l` and up. `tokens.fontFamily` is for everything else: Noto Naskh Arabic in Arabic, Vazirmatn in English. All are bundled under the OFL.
 - **Mizan is a paid font**, not MIT: TPTQ Arabic, licence Paid. Do not fetch it from unofficial mirrors. Free fonts listed by AllArabicFonts include Readex Pro, Amiri, Parastoo, Mada, and Rubik.
-- **Icons:** prayer glyphs, ornaments and `app.svg` are original solid shapes on a 24px grid, each with its own silhouette; check them at 18px. UI actions use Breeze icons. The sun path (`elements/SunArc.qml`) is the popup's only decoration: do not add badges or watermarks.
+- **Icons:** prayer glyphs, ornaments and `app.svg` are original solid shapes on a 24px grid, each with its own silhouette; check them at 18px. UI actions use Breeze icons. The sun path (`elements/SunArc.qml`) is the popup's only decoration, except in themes with a `scene` (Rawshan). Do not add badges or watermarks.
 - **Do not touch the user's panel config or the older unrelated “Salaat Prayer Times” widget.** `scripts/install.sh` only installs/upgrades this package; the user adds or removes the widget.
 - **Stay Plasma 6.0+ compatible.** `X-Plasma-API-Minimum-Version` is `6.0`; avoid hard dependencies on APIs newer than Qt 6.6 without a runtime guard. Never import Union; use standard Plasma/Kirigami components and semantic tokens so Union styling is inherited automatically.
 - **Settings chrome is English for now.** Widget content and the customizer preview use `L10n`; config pages use plain English strings so they can run standalone. Keep `config.qml`'s `i18n()` (real KCM context supplies it). Localizing settings chrome is open work.
@@ -82,9 +85,10 @@ Standalone/offscreen runs may print `ComboBox: Binding loop detected for propert
 | Rendering pipeline | `SurfaceView.qml` → `SectionView.qml` → `ElementHost.qml` → `elements/*.qml` |
 | Themes / fonts | `ThemeTokens.qml`, `FontBundle.qml`, `code/ThemePresets.js` |
 | Sun path | `elements/SunArc.qml`, `code/SunCurve.js` |
+| Rawshan theme | `RawshanBackdrop.qml`, `code/SkyLight.js`, `code/Khatam.js` |
 | Pure logic | `code/PrayerEngine.js`, `Hijri.js`, `HijriData.js`, `L10n*.js`, `LayoutModel.js`, `Presets.js`, `ElementRegistry.js`, `Notifications.js`, `CityPresets.js`, `PreviewState.js` |
 | Adhan wrapper | `code/Adhan.js` (generated by `scripts/vendor-adhan.mjs` from `vendor/adhan.umd.min.js`) |
 | Settings pages | `ui/config/configGeneral.qml`, `configLayout.qml`, `configAppearance.qml` |
 | Schema / package | `contents/config/main.xml`, `config.qml`, `metadata.json` |
-| Assets | `contents/icons/*` (original glyphs), `contents/fonts/*` (Reem Kufi, Vazirmatn + OFL texts) |
+| Assets | `contents/icons/*` (original glyphs), `contents/fonts/*` (Reem Kufi, Noto Naskh Arabic, Vazirmatn + OFL texts) |
 | Verification | `tests/*.test.mjs`, `tests/qml/tst_*.qml`, visual harnesses `tests/qml/{DayHarness,VisualHarness,GalleryHarness,StatusHarness}.qml` |

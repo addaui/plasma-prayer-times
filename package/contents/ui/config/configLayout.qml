@@ -147,6 +147,7 @@ KCM.SimpleKCM {
         id: previewTokens
         appearance: page.previewAppearance
         bundledFamily: bundledFonts.family
+        bundledArabicFamily: bundledFonts.arabicFamily
         bundledDisplayFamily: bundledFonts.displayFamily
         language: page.previewLanguage
     }

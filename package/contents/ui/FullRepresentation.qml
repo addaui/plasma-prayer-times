@@ -55,6 +55,17 @@ Item {
         return path.charAt(0) === "/" ? "file://" + path : path;
     }
     readonly property bool useThemeGradient: drawBackground && tokens && tokens.custom && tokens.backgroundMode === "theme"
+    // Set by the sun path element so a drawn backdrop knows where the light is.
+    property Item sunArc: null
+    function registerSunArc(arc) {
+        sunArc = arc;
+    }
+    function unregisterSunArc(arc) {
+        if (sunArc === arc) {
+            sunArc = null;
+        }
+    }
+    onNaturalHeightChanged: rawshan.refresh()
     readonly property bool isRtl: l10n ? l10n.isRtl : false
     readonly property real pad: tokens ? tokens.cardPadding : 18
     readonly property real uiScale: tokens ? tokens.scale : 1
@@ -94,6 +105,18 @@ Item {
                 GradientStop { position: 0.0; color: fullRoot.tokens ? fullRoot.tokens.gradientTopColor : "white" }
                 GradientStop { position: 1.0; color: fullRoot.tokens ? fullRoot.tokens.gradientBottomColor : "white" }
             }
+        }
+
+        RawshanBackdrop {
+            id: rawshan
+            anchors.fill: parent
+            anchors.margins: parent.border.width
+            visible: fullRoot.useThemeGradient && fullRoot.tokens.scene === "rawshan"
+            prayerState: fullRoot.prayerState
+            sunArc: fullRoot.sunArc
+            isRtl: fullRoot.isRtl
+            tile: Math.round(34 * fullRoot.uiScale)
+            radius: parent.radius - parent.border.width
         }
 
         // ShadowedImage because clip does not follow rounded corners.

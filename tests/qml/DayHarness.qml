@@ -6,12 +6,16 @@ import "../../package/contents/ui/code/LayoutModel.js" as LayoutModel
 import "../../package/contents/ui/code/PrayerEngine.js" as PrayerEngine
 
 // The popup at different moments of the day, plus presets and awkward widths.
+// System colors by default; pass a theme id to see a custom theme:
+//   qml tests/qml/DayHarness.qml -- rawshan
 QQC2.ApplicationWindow {
     id: win
     visible: true
     width: 1420
     height: 960
     title: "Prayer Times Day Harness"
+
+    readonly property string themeId: Qt.application.arguments.length > 0 && !/qml/.test(Qt.application.arguments[Qt.application.arguments.length - 1]) ? Qt.application.arguments[Qt.application.arguments.length - 1] : ""
 
     function stateAt(h, m) {
         return PrayerEngine.computeState(new Date(2026, 11, 23, h, m).getTime(), {
@@ -49,9 +53,9 @@ QQC2.ApplicationWindow {
                 prayerState: win.stateAt(modelData.h, modelData.m)
                 l10n: L10n.make(modelData.lang, "auto", false)
                 tokens: Ui.ThemeTokens {
-                    // System colors: what a default install looks like.
-                    appearance: ({ fontFamily: "", fontScale: 1.0, colorSource: "system" })
+                    appearance: ({ fontFamily: "", fontScale: 1.0, colorSource: win.themeId ? "custom" : "system", customTheme: win.themeId, backgroundMode: "theme" })
                     bundledFamily: bundledFonts.family
+                    bundledArabicFamily: bundledFonts.arabicFamily
                     bundledDisplayFamily: bundledFonts.displayFamily
                     language: card.modelData.lang
                 }

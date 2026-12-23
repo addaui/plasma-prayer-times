@@ -75,7 +75,7 @@ KCM.SimpleKCM {
     }
 
     function refreshFonts() {
-        var model = [{ value: "", text: "Bundled: Reem Kufi and Vazirmatn" }];
+        var model = [{ value: "", text: "Bundled: Reem Kufi and naskh" }];
         for (var i = 0; i < installedFonts.length; i++) {
             model.push({ value: installedFonts[i], text: installedFonts[i] });
         }
@@ -92,6 +92,7 @@ KCM.SimpleKCM {
         id: previewTokens
         appearance: page.previewAppearance
         bundledFamily: bundledFonts.family
+        bundledArabicFamily: bundledFonts.arabicFamily
         bundledDisplayFamily: bundledFonts.displayFamily
         language: page.previewLanguage
     }
@@ -172,7 +173,7 @@ KCM.SimpleKCM {
                 if (page.cfg_fontFamily.length > 0) {
                     return "That font is not installed, so the bundled fonts are used instead.";
                 }
-                return "The large prayer name uses Reem Kufi; times and all other text use Vazirmatn. Pick a font above to use one family for everything.";
+                return "The large prayer name uses Reem Kufi. Other text uses Noto Naskh Arabic in Arabic and Vazirmatn in English. Pick a font above to use one family for everything.";
             }
         }
 
@@ -246,7 +247,16 @@ KCM.SimpleKCM {
                             GradientStop { position: 0.0; color: themeCard.modelData.gradientTop }
                             GradientStop { position: 1.0; color: themeCard.modelData.gradientBottom }
                         }
+                        Ui.RawshanBackdrop {
+                            anchors.fill: parent
+                            visible: themeCard.modelData.scene === "rawshan"
+                            prayerState: page.previewState
+                            tile: 13
+                            radius: 5
+                            framed: false
+                        }
                         Rectangle {
+                            visible: !themeCard.modelData.scene
                             anchors.centerIn: parent
                             width: parent.height * 0.42
                             height: width

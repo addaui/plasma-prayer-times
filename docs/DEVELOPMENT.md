@@ -61,7 +61,8 @@ QML files and their responsibilities:
 | `ui/SectionView.qml` | Positions a `RowLayout` or `ColumnLayout` inside the full-width section according to `direction`/`align`. Resolves `"auto"`: horizontal panel → row, vertical → column, full → row when measured width ≥ ~320 px. `tight` hides `fit: "hideTight"` elements (full < 280 px, vertical panel < 68 px). |
 | `ui/ElementHost.qml` | Loads `Registry.componentFor(type)` (`"elements/X.qml"`), sizes host from item implicit size, sets `Layout.fillWidth` for `align: stretch`/divider, passes context via `Binding { when: loader.item !== null }`. Also passes `surface` and `availableWidth` only to `prayer.list`. |
 | `ui/ThemeTokens.qml` | Resolves semantic colors, font families, pixel sizes, gaps, padding/radius. System mode reads `Kirigami.Theme`; custom mode reads `ThemePresets.js`. Fonts: an explicit installed family replaces everything; otherwise `fontFamily` is Vazirmatn and `displayFamily` is Reem Kufi. |
-| `ui/FontBundle.qml` | Loads the bundled Vazirmatn and Reem Kufi variable fonts via `FontLoader`; exposes `.family` and `.displayFamily`. |
+| `ui/FontBundle.qml` | Loads the bundled variable fonts; exposes `.family` (Vazirmatn), `.arabicFamily` (Noto Naskh Arabic) and `.displayFamily` (Reem Kufi). |
+| `ui/RawshanBackdrop.qml` | Canvas backdrop for the Rawshan theme. Reads the light from `code/SkyLight.js` and its position from the `SunArc` that registered itself with `FullRepresentation` (`registerSunArc`). Repaints once a minute and after layout changes. |
 | `ui/elements/*.qml` | One root component per element type. Inputs: `element` (`{type, props, fit}`), `prayerState`, `tokens`, `l10n`; `prayer.list` also gets `surface`/`availableWidth`. |
 | `ui/config/config*.qml` | KCM pages; see §6. |
 
@@ -128,9 +129,9 @@ All modules are QML JS libraries: first line `.pragma library`; imports use **`.
 
 ### `ThemePresets.js` / `ThemeTokens.qml`
 
-- Four presets: `sahar`, `layl`, `nur`, `fajr` with `id, name, nameAr, card, gradientTop, gradientBottom, text, muted, accent, onAccent, track, ornamentColor`. Text/muted/accent vs card and onAccent vs accent are contrast-tested ≥4.5:1 — re-check when changing colors.
-- `ThemeTokens` properties: `appearance`, `bundledFamily`, `bundledDisplayFamily`, `language`, `colorSource` (`system|custom`), `custom`, `preset`, `backgroundMode`, `backgroundImage`, `backgroundDim`, `scale` (0.8–1.35), `installedFamilies`, `requestedFont`, `customFontAvailable`, `fontFamily`, `displayFamily`, colors (`textColor`, `mutedColor`, `accentColor`, `onAccentColor`, `trackColor`, `curveColor`, `highlightFill`, `borderColor`, `ornamentColor`, `cardColor`, `gradientTopColor`, `gradientBottomColor`, `scrimColor`), pixel sizes (`pxXS…pxXXL`), gaps (`gapXS…gapXL`), `cardRadius`, `cardPadding`, and helpers `fontPx(size)`, `iconPx(size)`, `gap(name)`, `colorFor(emphasis)`.
-- Font resolution: a non-empty installed `appearance.fontFamily` is used for all text. Otherwise the bundled pair applies in both languages; `isDisplaySize()` limits Reem Kufi to the prayer name at `l` and larger.
+- Four offered presets, two light (`sahar`, `fajr`) and two dark (`layl`, `rawshan`); `nur` is `retired`: `get()` still resolves it for saved settings, `list()` omits it. `rawshan` sets `scene`, exposed as `tokens.scene`. Presets have with `id, name, nameAr, card, gradientTop, gradientBottom, text, muted, accent, onAccent, track, ornamentColor`. Text/muted/accent vs card and onAccent vs accent are contrast-tested ≥4.5:1 — re-check when changing colors.
+- `ThemeTokens` properties: `appearance`, `bundledFamily`, `bundledDisplayFamily`, `language`, `colorSource` (`system|custom`), `custom`, `preset`, `backgroundMode`, `backgroundImage`, `backgroundDim`, `scale` (0.8–1.35), `installedFamilies`, `requestedFont`, `customFontAvailable`, `fontFamily`, `displayFamily`, `textScale`, `scene`, colors (`textColor`, `mutedColor`, `accentColor`, `onAccentColor`, `trackColor`, `curveColor`, `highlightFill`, `borderColor`, `ornamentColor`, `cardColor`, `gradientTopColor`, `gradientBottomColor`, `scrimColor`), pixel sizes (`pxXS…pxXXL`), gaps (`gapXS…gapXL`), `cardRadius`, `cardPadding`, and helpers `fontPx(size)`, `iconPx(size)`, `gap(name)`, `colorFor(emphasis)`.
+- Font resolution: a non-empty installed `appearance.fontFamily` is used for all text. Otherwise `fontFamily` is Noto Naskh Arabic for `ar` (enlarged by `textScale` 1.14) and Vazirmatn for `en`; `isDisplaySize()` limits Reem Kufi to the prayer name at `l` and larger, sized by `displayPx()`.
 - `app.svg` badge, theme foreground/background, and `backgroundMode` handling live in `FullRepresentation` (`drawBackground = preview || tokens.custom`; system mode is transparent and relies on Plasma/Union's background; custom mode draws its own card and sets `Plasmoid.backgroundHints: NoBackground`). Background modes: `theme` (gradient), `plain` (solid card), `image` (local path/URL with scrim, `backgroundDim`). Paths without a scheme are turned into `file://` if absolute. Panel compact never draws a card.
 - System mode uses `Kirigami.Theme`/`Kirigami.Units` and mirrors RTL via widget language, not desktop language. Never import Union or hard-code Breeze colors.
 
@@ -155,7 +156,7 @@ All modules are QML JS libraries: first line `.pragma library`; imports use **`.
 
 ## 5. Assets, icons, fonts, licensing
 
-- **Bundled fonts:** `ReemKufi-Variable.ttf`, `Vazirmatn-Variable.ttf` and their OFL texts in `contents/fonts/`.
+- **Bundled fonts:** `ReemKufi-`, `NotoNaskhArabic-` and `Vazirmatn-Variable.ttf` with their OFL texts in `contents/fonts/`.
 - **Thmanyah (ثمانية):** never bundled (licence). Since v0.6 it is not auto-selected; users pick the installed family in Appearance.
 - **Mizan:** verified via AllArabicFonts' public data as **Paid** (TPTQ Arabic, Kristyan Sarkis/Maha Akl), not MIT. Do not download it from mirrors. Other AllArabicFonts free entries include Readex Pro, Amiri, Parastoo, Mada, Rubik.
 - **Icons:** original solid glyphs on a 24px grid (Islamicons were used up to v0.5). Files:
@@ -204,7 +205,7 @@ All keys are serialized into `~/.config/plasma-org.kde.plasma.desktop-appletsrc`
 | Group | Keys (default) |
 |---|---|
 | General | `languageMode` `"system"` (`system|ar|en`), `locationName` `""`, `latitude` `21.4225`, `longitude` `39.8262`, `method` `"UmmAlQura"`, `madhab` `"shafi"` (`shafi|hanafi`), `use24Hour` `false`, `digitStyle` `"auto"` (`auto|arabic|western`), `hijriOffset` `0` (−2…2), `adjFajr/adjSunrise/adjDhuhr/adjAsr/adjMaghrib/adjIsha` `0` (−30…30 in UI, engine accepts any int), `notificationsEnabled` `false`, `notifyAtPrayer` `true`, `notifyPreMinutes` `10` (0–60) |
-| Appearance | `fontFamily` `""` (empty = bundled Reem Kufi + Vazirmatn; non-empty installed family overrides all), `fontScale` `1.0`, `colorSource` `"system"`, `customTheme` `"sahar"`, `backgroundMode` `"theme"`, `backgroundImage` `""`, `backgroundDim` `0.45` |
+| Appearance | `fontFamily` `""` (empty = bundled fonts; non-empty installed family overrides all), `fontScale` `1.0`, `colorSource` `"system"`, `customTheme` `"sahar"`, `backgroundMode` `"theme"`, `backgroundImage` `""`, `backgroundDim` `0.45` |
 | Layout | `layoutJson` `""` (empty/invalid → default Next Prayer layout) |
 
 Adding a config key requires updating `main.xml`, the config page `cfg_*` property, any preview context declarations (`configLayout`/`configAppearance`), and tests if relevant.
@@ -262,6 +263,7 @@ Bump `KPlugin.Version` in `package/metadata.json`, update README version/what-wo
 - **v0.4:** Offline 55-city preset picker, reorganized General (collapsible adjustments and notifications, advanced coords), city-aware localized location label, bottom-sheet Inspector.
 - **v0.5:** App badge in the header (`ornament variant "badge"`), low-opacity `prayer-times-mihrab` background watermark, Layout overhaul: preset gallery + "Customised"/reset, no top palette, per-section Add-element sheet, section move in Inspector, shortened helper copy. Mizan verified as paid and not installed.
 - **v0.6:** Reem Kufi + Vazirmatn replace IBM Plex and automatic Thmanyah; sun path progress variant (`SunArc.qml`, `SunCurve.js`); original solid glyphs replace Islamicons; new preset layouts; badge and watermark removed; Arabic short countdown uses whole words under an hour; list times omit AM/PM; popup minimum height follows its content.
+- **v0.7:** Noto Naskh Arabic for Arabic text; Rawshan dark theme (lit lattice backdrop, star markers, moon phase); Nūr retired from the picker.
 - The long-standing UX goals from the review: core glance (next prayer/time/countdown) stays obvious; preview uses the real renderer; settings avoid long forms; offline and private; Arabic typography (Reem Kufi and Vazirmatn) and RTL are first-class; no hard-coded Breeze colors; no Union imports.
 
 ## 11. Open work / next slices

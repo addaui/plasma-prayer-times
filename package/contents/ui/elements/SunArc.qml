@@ -1,5 +1,7 @@
 import QtQuick
 import "../code/SunCurve.js" as SunCurve
+import "../code/SkyLight.js" as SkyLight
+import "../code/Khatam.js" as Khatam
 
 // The day as the sun's path: a dot for each prayer, the sun at its real
 // position, and the stretch since the last prayer drawn in the accent color.
@@ -9,6 +11,29 @@ Item {
     property QtObject tokens
     property var l10n
     property real lineWidth: 2.5
+    // The Rawshan theme draws star markers, a star sun, and the moon at night.
+    readonly property bool ornate: !!tokens && tokens.scene === "rawshan"
+
+    function surfaceRoot() {
+        for (var p = parent; p; p = p.parent) {
+            if (typeof p.registerSunArc === "function") {
+                return p;
+            }
+        }
+        return null;
+    }
+    Component.onCompleted: {
+        var host = surfaceRoot();
+        if (host) {
+            host.registerSunArc(root);
+        }
+    }
+    Component.onDestruction: {
+        var host = surfaceRoot();
+        if (host) {
+            host.unregisterSunArc(root);
+        }
+    }
 
     readonly property bool valid: !!prayerState && prayerState.isValid === true && !!prayerState.today
     readonly property bool isRtl: l10n ? l10n.isRtl : false
@@ -50,6 +75,7 @@ Item {
     onHorizonColorChanged: canvas.requestPaint()
     onAccentColorChanged: canvas.requestPaint()
     onUiScaleChanged: canvas.requestPaint()
+    onOrnateChanged: canvas.requestPaint()
     onLineWidthChanged: canvas.requestPaint()
 
     Accessible.role: Accessible.Graphic
@@ -79,6 +105,34 @@ Item {
         function disc(ctx, x, y, r) {
             ctx.beginPath();
             ctx.arc(x, y, r, 0, Math.PI * 2);
+        }
+        function mark(ctx, x, y, r) {
+            if (root.ornate) {
+                Khatam.trace(ctx, x, y, r * 1.45);
+            } else {
+                disc(ctx, x, y, r);
+            }
+        }
+        // The lit part of the moon, from new (0) through full (0.5) and back.
+        function moon(ctx, x, y, r, phase) {
+            disc(ctx, x, y, r);
+            ctx.fillStyle = "rgba(168,196,255,0.22)";
+            ctx.fill();
+            var waxing = phase <= 0.5;
+            var terminator = Math.cos(phase * 2 * Math.PI) * r * (waxing ? 1 : -1);
+            ctx.beginPath();
+            for (var i = 0; i <= 48; i++) {
+                var a = i <= 24 ? -Math.PI / 2 + Math.PI * i / 24 : Math.PI / 2 - Math.PI * (i - 24) / 24;
+                var px = i <= 24 ? Math.cos(a) * r * (waxing ? 1 : -1) : Math.cos(a) * terminator;
+                if (i === 0) {
+                    ctx.moveTo(x + px, y + Math.sin(a) * r);
+                } else {
+                    ctx.lineTo(x + px, y + Math.sin(a) * r);
+                }
+            }
+            ctx.closePath();
+            ctx.fillStyle = "#E9F0FF";
+            ctx.fill();
         }
         // Clears a gap in the lines so marks read cleanly on any background.
         function punch(ctx, x, y, r) {
@@ -135,9 +189,19 @@ Item {
                 var f = SunCurve.fraction(root.curve, entry.time);
                 var isNext = entry.id === root.nextId;
                 punch(ctx, root.xAt(f), root.yAt(f), (isNext ? dot * 1.5 : dot) + 2 * root.uiScale);
-                disc(ctx, root.xAt(f), root.yAt(f), isNext ? dot * 1.5 : dot);
+                mark(ctx, root.xAt(f), root.yAt(f), isNext ? dot * 1.5 : dot);
                 ctx.fillStyle = isNext || entry.id === state.current.id ? root.accentColor : root.trackColor;
                 ctx.fill();
+            }
+
+            if (root.ornate) {
+                var light = SkyLight.at(root.curve, state.today, root.nowMinute, state.hijri ? state.hijri.day : 1);
+                if (light.source === "moon") {
+                    var mx = root.xAt(light.f);
+                    var my = root.yAt(light.f);
+                    punch(ctx, mx, my, root.sunRadius * 1.25 + 3 * root.uiScale);
+                    moon(ctx, mx, my, root.sunRadius * 1.25, SkyLight.moonPhase(state.hijri ? state.hijri.day : 1));
+                }
             }
 
             // The sun: solid by day, an outline once it is below the horizon.
@@ -146,7 +210,7 @@ Item {
             var r = root.sunRadius;
             punch(ctx, sx, sy, r + 3 * root.uiScale);
             if (SunCurve.altitude(root.curve, now) >= 0) {
-                disc(ctx, sx, sy, r);
+                mark(ctx, sx, sy, root.ornate ? r * 0.9 : r);
                 ctx.fillStyle = root.accentColor;
                 ctx.fill();
             } else {

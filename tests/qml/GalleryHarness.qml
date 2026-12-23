@@ -89,6 +89,7 @@ QQC2.ApplicationWindow {
         id: tokens
         appearance: ({ fontFamily: "", fontScale: 1.0, colorSource: "custom", customTheme: "fajr", backgroundMode: "plain", backgroundImage: "", backgroundDim: 0.45 })
         bundledFamily: bundledFonts.family
+        bundledArabicFamily: bundledFonts.arabicFamily
         bundledDisplayFamily: bundledFonts.displayFamily
         language: "ar"
     }

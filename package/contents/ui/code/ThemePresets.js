@@ -31,6 +31,7 @@ var PRESETS = [
     },
     {
         id: "nur",
+        retired: true, // still resolves for saved settings, no longer offered
         name: "Nūr",
         nameAr: "نور",
         card: "#F4EBDD",
@@ -56,13 +57,31 @@ var PRESETS = [
         onAccent: "#FFFFFF",
         track: "#D3DCEC",
         ornamentColor: "#5368AA"
+    },
+    {
+        id: "rawshan",
+        name: "Rawshan",
+        nameAr: "روشن",
+        scene: "rawshan",
+        card: "#24132E",
+        gradientTop: "#2F1838",
+        gradientBottom: "#1A0D24",
+        text: "#FAEDF0",
+        muted: "#DCCBDE",
+        accent: "#FFB27A",
+        onAccent: "#2A1230",
+        track: "#4A3154",
+        ornamentColor: "#FFB27A"
     }
 ];
+
+// Picker order: the two light themes, then the two dark ones.
+var OFFERED = ["sahar", "fajr", "layl", "rawshan"];
 
 var DEFAULT_ID = "sahar";
 
 function list() {
-    return PRESETS;
+    return OFFERED.map(get);
 }
 
 function get(id) {

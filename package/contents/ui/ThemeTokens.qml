@@ -9,6 +9,7 @@ QtObject {
 
     property var appearance: ({})
     property string bundledFamily: "Vazirmatn"
+    property string bundledArabicFamily: "Noto Naskh Arabic"
     property string bundledDisplayFamily: "Reem Kufi"
     // Resolved widget/preview language.
     property string language: ""
@@ -36,9 +37,15 @@ QtObject {
     }
     readonly property string requestedFont: appearance && appearance.fontFamily ? String(appearance.fontFamily) : ""
     readonly property bool customFontAvailable: requestedFont.length > 0 && installedFamilies.indexOf(requestedFont) >= 0
-    readonly property string fontFamily: customFontAvailable ? requestedFont : bundledFamily
+    readonly property string fontFamily: customFontAvailable ? requestedFont
+        : language === "ar" ? bundledArabicFamily : bundledFamily
+    // Naskh letters are small for their point size; even them out with Vazirmatn.
+    readonly property real textScale: !customFontAvailable && language === "ar" ? 1.14 : 1.0
     // Used for the large prayer name only; a custom font replaces both families.
     readonly property string displayFamily: customFontAvailable ? requestedFont : bundledDisplayFamily
+
+    // A preset may bring its own drawn backdrop and sun path details.
+    readonly property string scene: custom && preset.scene ? preset.scene : ""
 
     readonly property color _presetText: preset.text
     readonly property color _presetMuted: preset.muted
@@ -68,12 +75,12 @@ QtObject {
     readonly property color scrimColor: custom ? _presetGradientBottom : Kirigami.Theme.backgroundColor
 
     readonly property real gridUnit: Kirigami.Units.gridUnit
-    readonly property real pxXS: Math.max(10, Math.round(gridUnit * 0.60 * scale))
-    readonly property real pxS: Math.round(gridUnit * 0.76 * scale)
-    readonly property real pxM: Math.round(gridUnit * 0.95 * scale)
-    readonly property real pxL: Math.round(gridUnit * 1.32 * scale)
-    readonly property real pxXL: Math.round(gridUnit * 1.88 * scale)
-    readonly property real pxXXL: Math.round(gridUnit * 2.62 * scale)
+    readonly property real pxXS: Math.max(10, Math.round(gridUnit * 0.60 * scale * textScale))
+    readonly property real pxS: Math.round(gridUnit * 0.76 * scale * textScale)
+    readonly property real pxM: Math.round(gridUnit * 0.95 * scale * textScale)
+    readonly property real pxL: Math.round(gridUnit * 1.32 * scale * textScale)
+    readonly property real pxXL: Math.round(gridUnit * 1.88 * scale * textScale)
+    readonly property real pxXXL: Math.round(gridUnit * 2.62 * scale * textScale)
 
     readonly property real gapXS: Math.max(2, Math.round(2 * scale))
     readonly property real gapS: Math.max(4, Math.round(4 * scale))
@@ -87,6 +94,10 @@ QtObject {
     // Reem Kufi only at sizes where its geometry reads; small text stays in the text face.
     function isDisplaySize(size) {
         return size === "l" || size === "xl" || size === "xxl";
+    }
+
+    function displayPx(size) {
+        return Math.round(fontPx(size) / textScale);
     }
 
     function fontPx(size) {

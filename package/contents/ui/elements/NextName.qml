@@ -24,7 +24,7 @@ Text {
     }
     readonly property bool display: tokens ? tokens.isDisplaySize(props.size || "m") : false
     font.family: tokens ? (display ? tokens.displayFamily : tokens.fontFamily) : ""
-    readonly property real basePx: tokens ? tokens.fontPx(props.size || "m") : 16
+    readonly property real basePx: tokens ? (display ? tokens.displayPx(props.size) : tokens.fontPx(props.size || "m")) : 16
     font.pixelSize: basePx
     font.weight: (props.emphasis || "primary") === "primary" ? (display ? Font.DemiBold : Font.Medium) : Font.Normal
     color: tokens ? tokens.colorFor(props.emphasis || "primary") : "black"

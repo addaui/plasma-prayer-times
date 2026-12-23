@@ -23,6 +23,14 @@
 - File: `Vazirmatn-Variable.ttf`, the unmodified `Vazirmatn[wght].ttf` from Fedora's
   `vazirmatn-vf-fonts` package.
 
+## Noto Naskh Arabic
+
+- Project: https://github.com/notofonts/arabic
+- Copyright 2022 The Noto Project Authors
+- License: SIL Open Font License 1.1, full text in `package/contents/fonts/OFL-NotoNaskhArabic.txt`
+- File: `NotoNaskhArabic-Variable.ttf`, the unmodified `NotoNaskhArabic[wght].ttf` from Fedora's
+  `google-noto-naskh-arabic-vf-fonts` package.
+
 ## Thmanyah font
 
 Not bundled or redistributed. A locally installed copy can be selected in

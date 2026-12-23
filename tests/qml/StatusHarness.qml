@@ -35,6 +35,7 @@ QQC2.ApplicationWindow {
         id: saharTokens
         appearance: ({ fontFamily: "", fontScale: 1.0, colorSource: "custom", customTheme: "sahar", backgroundMode: "theme", backgroundImage: "", backgroundDim: 0.45 })
         bundledFamily: bundledFonts.family
+        bundledArabicFamily: bundledFonts.arabicFamily
         bundledDisplayFamily: bundledFonts.displayFamily
         language: "en"
     }
@@ -42,6 +43,7 @@ QQC2.ApplicationWindow {
         id: laylTokens
         appearance: ({ fontFamily: "", fontScale: 1.0, colorSource: "custom", customTheme: "layl", backgroundMode: "theme", backgroundImage: "", backgroundDim: 0.45 })
         bundledFamily: bundledFonts.family
+        bundledArabicFamily: bundledFonts.arabicFamily
         bundledDisplayFamily: bundledFonts.displayFamily
         language: "ar"
     }
