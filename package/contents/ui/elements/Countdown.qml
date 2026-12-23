@@ -13,14 +13,9 @@ Item {
     readonly property bool valid: !!l10n && !!prayerState && prayerState.isValid && !!prayerState.next
     readonly property string displayText: valid ? l10n.countdown(prayerState, format, prefix) : "—"
 
-    implicitWidth: Math.max(label.implicitWidth, widest.width)
+    implicitWidth: label.implicitWidth
     implicitHeight: label.implicitHeight
-
-    TextMetrics {
-        id: widest
-        font: label.font
-        text: root.valid ? root.l10n.countdownSample(root.format, root.prefix) : "—"
-    }
+    baselineOffset: label.y + label.baselineOffset
 
     Text {
         id: label
@@ -32,7 +27,7 @@ Item {
         font.weight: Font.Medium
         font.features: ({ "tnum": 1 })
         color: root.tokens ? root.tokens.colorFor(root.props.emphasis || "accent") : "black"
-        horizontalAlignment: Text.AlignHCenter
+        horizontalAlignment: Text.AlignLeft // mirrored for RTL by the surface
         textFormat: Text.PlainText
         wrapMode: Text.NoWrap
         elide: Text.ElideRight

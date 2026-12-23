@@ -147,6 +147,7 @@ KCM.SimpleKCM {
         id: previewTokens
         appearance: page.previewAppearance
         bundledFamily: bundledFonts.family
+        bundledDisplayFamily: bundledFonts.displayFamily
         language: page.previewLanguage
     }
 
@@ -170,10 +171,10 @@ KCM.SimpleKCM {
 
     function presetHint(name) {
         switch (name) {
-        case "nextPrayer": return "Icon, name, time, countdown, progress and the full list";
-        case "minimal": return "Just the next prayer icon and time, with a compact list";
-        case "allPrayers": return "Timetable first, with the title and dates";
-        case "hero": return "Large next-prayer hero, countdown and the full list";
+        case "nextPrayer": return "Name, time and countdown, the sun path and the full list";
+        case "minimal": return "Name, time, countdown and the sun path, without the list";
+        case "allPrayers": return "Dates and the full timetable";
+        case "hero": return "Large centered prayer name, the sun path and the full list";
         default: return "";
         }
     }

@@ -25,18 +25,21 @@ QQC2.ApplicationWindow {
         id: laylTokens
         appearance: ({ fontFamily: "", fontScale: 1.0, colorSource: "custom", customTheme: "layl", backgroundMode: "theme", backgroundImage: "", backgroundDim: 0.45 })
         bundledFamily: bundledFonts.family
+        bundledDisplayFamily: bundledFonts.displayFamily
         language: "ar"
     }
     Ui.ThemeTokens {
         id: saharTokens
         appearance: ({ fontFamily: "", fontScale: 1.0, colorSource: "custom", customTheme: "sahar", backgroundMode: "plain", backgroundImage: "", backgroundDim: 0.45 })
         bundledFamily: bundledFonts.family
+        bundledDisplayFamily: bundledFonts.displayFamily
         language: "en"
     }
     Ui.ThemeTokens {
         id: fajrTokens
         appearance: ({ fontFamily: "", fontScale: 1.0, colorSource: "custom", customTheme: "fajr", backgroundMode: "theme", backgroundImage: "", backgroundDim: 0.45 })
         bundledFamily: bundledFonts.family
+        bundledDisplayFamily: bundledFonts.displayFamily
         language: "en"
     }
 

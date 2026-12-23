@@ -7,7 +7,7 @@ Last updated for **v0.5.0** (2026-12-23).
 ## 1. What exists
 
 - Pure QML/JS Plasma 6 applet, package id `org.addaui.prayertimes`.
-- **Offline** prayer calculation with Adhan.js 4.4.6 (vendored UMD bundle), 12 named methods, Shafi/Hanafi Asr, per-prayer minute adjustments, polar-circle fallback, Hijri date conversion, notifications, localized widget content (Arabic/English), bundled OFL font, optional locally installed Thmanyah for Arabic, data-driven customizable layouts with a preset gallery + section builder + inspector sheets, system/custom themes, offline city presets.
+- **Offline** prayer calculation with Adhan.js 4.4.6 (vendored UMD bundle), 12 named methods, Shafi/Hanafi Asr, per-prayer minute adjustments, polar-circle fallback, Hijri date conversion, notifications, localized widget content (Arabic/English), bundled OFL fonts (Reem Kufi, Vazirmatn), data-driven customizable layouts with a preset gallery + section builder + inspector sheets, system/custom themes, offline city presets.
 - No C++ plugin, no build system, no runtime dependencies besides Plasma 6 / Qt 6.
 - The folder is not a git repository.
 - Installed for the current user at `~/.local/share/plasma/plasmoids/org.addaui.prayertimes/`; archived package in `dist/`.
@@ -22,7 +22,7 @@ Document map:
 | `docs/superpowers/specs/2026-12-23-prayer-times-widget-design.md` | Original design decisions (some later details changed — see §10). |
 | `docs/superpowers/plans/2026-12-23-prayer-times-widget.md` | Original implementation plan/history, not a live task list. |
 | `docs/reviews/2026-12-23-ui-ux-review.md` | UI/UX audit, icon research, backlog, implementation status. |
-| `docs/reviews/icon-comparison.png` | Rendered icon comparison used to choose Islamicons. |
+| `docs/reviews/icon-comparison.png` | Rendered icon comparison used to choose Islamicons for v0.3 (replaced in v0.6). |
 | `docs/research/2026-12-23-prayer-times-widget-research.md` | Primary-source research: Plasma 6 widget APIs, Adhan.js, Union, Thmanyah licence. |
 
 ## 2. Architecture and data flow
@@ -60,8 +60,8 @@ QML files and their responsibilities:
 | `ui/SurfaceView.qml` | Vertical stack of sections for one surface. Exposes `constraintWidth`; compact passes the panel width so `hideTight` can react to thin vertical panels. Mirrors layout in RTL via `LayoutMirroring`. |
 | `ui/SectionView.qml` | Positions a `RowLayout` or `ColumnLayout` inside the full-width section according to `direction`/`align`. Resolves `"auto"`: horizontal panel → row, vertical → column, full → row when measured width ≥ ~320 px. `tight` hides `fit: "hideTight"` elements (full < 280 px, vertical panel < 68 px). |
 | `ui/ElementHost.qml` | Loads `Registry.componentFor(type)` (`"elements/X.qml"`), sizes host from item implicit size, sets `Layout.fillWidth` for `align: stretch`/divider, passes context via `Binding { when: loader.item !== null }`. Also passes `surface` and `availableWidth` only to `prayer.list`. |
-| `ui/ThemeTokens.qml` | Resolves semantic colors, font family, pixel sizes, gaps, padding/radius. System mode reads `Kirigami.Theme`; custom mode reads `ThemePresets.js`. Owns font resolution: explicit installed family > Arabic auto (Thmanyah if installed) > bundled family. |
-| `ui/FontBundle.qml` | Loads bundled IBM Plex Sans Arabic Regular/Medium/SemiBold/Bold via `FontLoader`; exposes `.family`. |
+| `ui/ThemeTokens.qml` | Resolves semantic colors, font families, pixel sizes, gaps, padding/radius. System mode reads `Kirigami.Theme`; custom mode reads `ThemePresets.js`. Fonts: an explicit installed family replaces everything; otherwise `fontFamily` is Vazirmatn and `displayFamily` is Reem Kufi. |
+| `ui/FontBundle.qml` | Loads the bundled Vazirmatn and Reem Kufi variable fonts via `FontLoader`; exposes `.family` and `.displayFamily`. |
 | `ui/elements/*.qml` | One root component per element type. Inputs: `element` (`{type, props, fit}`), `prayerState`, `tokens`, `l10n`; `prayer.list` also gets `surface`/`availableWidth`. |
 | `ui/config/config*.qml` | KCM pages; see §6. |
 
@@ -123,15 +123,15 @@ All modules are QML JS libraries: first line `.pragma library`; imports use **`.
 - Layout JSON (`version: 1`): `{ version: 1, surfaces: { panelHorizontal, panelVertical, full } }`; each surface `{sections:[{direction:"row"|"column"|"auto", align:"start"|"center"|"end"|"stretch", gap:"xs"|"s"|"m"|"l", items:[{type, props:{…}, fit:"keep"|"hideTight"}]}]}`.
   - `LayoutModel`: `load(jsonString)` (invalid/empty → `defaults()`), `defaults()`, `serialize(doc)`, `normalizeDoc(raw)`, `clone()`, `applyPreset(doc, surface, name)`, `presetForSurface(doc, surface)` → preset name or `"custom"`, `makeItem(type)`. Missing/invalid surfaces fall back independently to the Next Prayer preset; malformed sections (no `items` array) are dropped; empty `sections: []` is preserved; known items get missing defaults merged; unknown item types are preserved untouched so a newer layout opened in an older build can round-trip.
   - Changing the schema: increment `VERSION` only if needed, add migration/normalization in `normalizeDoc`, and update tests; don't rename existing keys/types without a migration.
-- `Presets.js` builds fresh docs per call for `nextPrayer`, `minimal`, `allPrayers`, `hero` × all three surfaces. Current defaults: panel H row `next.icon(m), next.name(m), next.time(m), countdown(s short prefix)`; panel V column `icon(s), time(xs), countdown(xs short no-prefix)`; full Next Prayer has header (`ornament badge m` + `label title m muted`), hero (`icon xl, name xl, time xl`), countdown m accent, progress line, `prayer.list` vertical size m, footer `hijri/s` + `gregorian/s`. Hero uses badge m. Keep list/footer sizes readable; avoid reverting to s/xs for full lists.
+- `Presets.js` builds fresh docs per call for `nextPrayer`, `minimal`, `allPrayers`, `hero` × all three surfaces. Default full layout: `next.name(xl) … next.time(l)`, long countdown, `progress(arc)`, `prayer.list(iconNameTime)`, Hijri … Gregorian. In a stretched row, text elements are placed start/center/end and share a baseline (`SectionView.placementFor`, `Registry.isText`).
   - The renderer's `"badge"` ornament uses colored `app.svg` via `Image`; `"star"`, `"arch"`, `"crescent"` use mask icons (`ornament-star/arch/crescent.svg`). Default ornament variant is `"badge"`.
 
 ### `ThemePresets.js` / `ThemeTokens.qml`
 
 - Four presets: `sahar`, `layl`, `nur`, `fajr` with `id, name, nameAr, card, gradientTop, gradientBottom, text, muted, accent, onAccent, track, ornamentColor`. Text/muted/accent vs card and onAccent vs accent are contrast-tested ≥4.5:1 — re-check when changing colors.
-- `ThemeTokens` properties: `appearance`, `bundledFamily`, `language`, `colorSource` (`system|custom`), `custom`, `preset`, `backgroundMode`, `backgroundImage`, `backgroundDim`, `scale` (0.8–1.35), `installedFamilies`, `requestedFont`, `customFontAvailable`, `thmanyahFamily`, `thmanyahAvailable`, `automaticFontFamily`, `fontFamily`, colors (`textColor`, `mutedColor`, `accentColor`, `onAccentColor`, `trackColor`, `borderColor`, `ornamentColor`, `cardColor`, `gradientTopColor`, `gradientBottomColor`, `scrimColor`), pixel sizes (`pxXS…pxXXL`), gaps (`gapXS…gapXL`), `cardRadius`, `cardPadding`, and helpers `fontPx(size)`, `iconPx(size)`, `gap(name)`, `colorFor(emphasis)`.
-- Font resolution: if `appearance.fontFamily` is a non-empty installed family (`Qt.fontFamilies()`), it is used for all text. Otherwise Arabic (`language === "ar"`) uses a locally installed family whose name lowercases to `"thmanyah sans"` when present, else `bundledFamily`; English uses `bundledFamily`. `installedFamilies` reads `appearance.fontFamily` so it recomputes when config is applied (picking up newly installed fonts).
-- `app.svg` badge, theme foreground/background, and `backgroundMode` handling live in `FullRepresentation` (`drawBackground = preview || tokens.custom`; system mode is transparent and relies on Plasma/Union's background; custom mode draws its own card and sets `Plasmoid.backgroundHints: NoBackground`). Background modes: `theme` (gradient + `prayer-times-mihrab.svg` watermark at 0.055 opacity), `plain` (solid card), `image` (local path/URL with scrim, `backgroundDim`). Paths without a scheme are turned into `file://` if absolute. Panel compact never draws a card.
+- `ThemeTokens` properties: `appearance`, `bundledFamily`, `bundledDisplayFamily`, `language`, `colorSource` (`system|custom`), `custom`, `preset`, `backgroundMode`, `backgroundImage`, `backgroundDim`, `scale` (0.8–1.35), `installedFamilies`, `requestedFont`, `customFontAvailable`, `fontFamily`, `displayFamily`, colors (`textColor`, `mutedColor`, `accentColor`, `onAccentColor`, `trackColor`, `curveColor`, `highlightFill`, `borderColor`, `ornamentColor`, `cardColor`, `gradientTopColor`, `gradientBottomColor`, `scrimColor`), pixel sizes (`pxXS…pxXXL`), gaps (`gapXS…gapXL`), `cardRadius`, `cardPadding`, and helpers `fontPx(size)`, `iconPx(size)`, `gap(name)`, `colorFor(emphasis)`.
+- Font resolution: a non-empty installed `appearance.fontFamily` is used for all text. Otherwise the bundled pair applies in both languages; `isDisplaySize()` limits Reem Kufi to the prayer name at `l` and larger.
+- `app.svg` badge, theme foreground/background, and `backgroundMode` handling live in `FullRepresentation` (`drawBackground = preview || tokens.custom`; system mode is transparent and relies on Plasma/Union's background; custom mode draws its own card and sets `Plasmoid.backgroundHints: NoBackground`). Background modes: `theme` (gradient), `plain` (solid card), `image` (local path/URL with scrim, `backgroundDim`). Paths without a scheme are turned into `file://` if absolute. Panel compact never draws a card.
 - System mode uses `Kirigami.Theme`/`Kirigami.Units` and mirrors RTL via widget language, not desktop language. Never import Union or hard-code Breeze colors.
 
 ### `PreviewState.js`
@@ -151,22 +151,21 @@ All modules are QML JS libraries: first line `.pragma library`; imports use **`.
 - **FullRepresentation status mode:** `invalid || itemCount === 0` shows `statusColumn` instead of `SurfaceView`. `status.errorTitle` + `status.<error>` or `status.emptyTitle/Body`; `QQC2.Button` appears only when `appletMode`; clicking emits `configureRequested` → `main.openConfiguration()` (`plasmoid.action("configure").trigger()`). `naturalWidth/Height` switch to status sizing, so the card is never blank.
 - **Compact representation:** transparent; fallback `Text` shows `—` when invalid or the widget title when empty; `constraintWidth` comes from `compactRoot.width` so thin vertical panels trigger `hideTight`. `Plasmoid.formFactor === PlasmaCore.Types.Vertical` selects `panelVertical`.
 - **Background hints:** `main.qml` sets `NoBackground` for custom theme, otherwise `StandardBackground | ConfigurableBackground`. Do not draw a card in compact mode.
-- **Icon sizing:** `ThemeTokens.iconPx`: xs 16, s 20, m 28, l 36, xl 52, xxl 72 (× font scale). Prayer list cell icons are at least 18 px. Islamicons have fine details; use text-only below that.
+- **Icon sizing:** `ThemeTokens.iconPx`: xs 16, s 20, m 28, l 36, xl 52, xxl 72 (× font scale). Prayer list cell icons are at least 18 px. The glyphs are drawn to hold at 16–18 px.
 
 ## 5. Assets, icons, fonts, licensing
 
-- **Bundled font:** `contents/fonts/IBMPlexSansArabic-{Regular,Medium,SemiBold,Bold}.ttf` + `OFL.txt`, loaded by `FontBundle.qml`; family fallback `"IBM Plex Sans Arabic"`. Bundled for all installations; always available in Arabic and English.
-- **Thmanyah (ثمانية):** not bundled, redistributed, or in `dist/`; licence prohibits sharing/hosting/extractable embedding and allows only compiled/obfuscated embedding. Locally installed on this PC in `~/.local/share/fonts/thmanyah/` (four WOFF2 files copied from the user's own `~/my-projects/ai-course/public/fonts`). Fontconfig/FreeType on Fedora reads WOFF2; TTF/OTF official files also work. `scripts/install-thmanyah-font.sh [dir]` copies user-provided `thmanyah*sans*.{ttf,otf,woff2}` into that folder and refreshes cache. After installing a font, reopen Appearance or reapply config; `installedFamilies` refreshes on appearance changes. `fontFamily` empty = automatic per-script choice; choosing `thmanyah sans` explicitly uses it for all text.
+- **Bundled fonts:** `ReemKufi-Variable.ttf`, `Vazirmatn-Variable.ttf` and their OFL texts in `contents/fonts/`.
+- **Thmanyah (ثمانية):** never bundled (licence). Since v0.6 it is not auto-selected; users pick the installed family in Appearance.
 - **Mizan:** verified via AllArabicFonts' public data as **Paid** (TPTQ Arabic, Kristyan Sarkis/Maha Akl), not MIT. Do not download it from mirrors. Other AllArabicFonts free entries include Readex Pro, Amiri, Parastoo, Mada, Rubik.
-- **Icons:** all prayer/ornament glyphs are **Islamicons** (MIT, © 2026 Nureddin Haji, <https://islamicons.org>, repo `nureddinhaji/islamicons`). Files:
-  - `prayer-{fajr,sunrise,dhuhr,asr,maghrib,isha}.svg` ← same-named Islamicons files
-  - `prayer-times.svg`, `prayer-times-mihrab.svg`
-  - `ornament-star.svg` ← `rub-el-hizb`; `ornament-arch.svg` ← `mihrab`; `ornament-crescent.svg` ← `crescent`
-  - `app.svg` — custom 64×64 navy/gold tile containing the `prayer-times` glyph; used by `metadata.json` (`KPlugin.Icon: "/icons/app.svg"`), the ornament `badge` variant, and the empty-state icon.
-  - `currentColor` was replaced with `#000000` in mask icons; `Kirigami.Icon { isMask: true; color: … }` tints them. The app badge uses an `Image` (colored). `LICENSE-islamicons.txt` ships inside `icons/`; `THIRD_PARTY_NOTICES.md` records files and changes.
+- **Icons:** original solid glyphs on a 24px grid (Islamicons were used up to v0.5). Files:
+  - `prayer-{fajr,sunrise,dhuhr,asr,maghrib,isha}.svg`
+  - `ornament-star.svg`, `ornament-arch.svg`, `ornament-crescent.svg`
+  - `app.svg`: 64×64 tile with the sun path; used by `metadata.json` and the ornament `badge` variant.
+  - Mask icons use `#000000`; `Kirigami.Icon { isMask: true; color: … }` tints them. The badge uses an `Image` (colored).
   - UI action icons (move, delete, add, close) stay Breeze (`go-previous-symbolic`, etc.). Do not mix Breeze into prayer glyphs.
-  - Background watermark is `prayer-times-mihrab.svg` at low opacity via `Kirigami.Icon`; it is only drawn in custom `theme` background mode and non-status mode. The header uses the `badge` ornament in presets.
-- **Other notices:** Adhan.js MIT (see `THIRD_PARTY_NOTICES.md`); IBM Plex OFL; project GPL-3.0-or-later (`LICENSE`).
+  - There is no watermark or header badge since v0.6; the sun path is the only decoration.
+- **Other notices:** Adhan.js MIT (see `THIRD_PARTY_NOTICES.md`); Reem Kufi and Vazirmatn OFL; project GPL-3.0-or-later (`LICENSE`).
 
 ## 6. Settings pages (KCM)
 
@@ -195,8 +194,8 @@ All modules are QML JS libraries: first line `.pragma library`; imports use **`.
 ### Appearance (`configAppearance.qml`)
 
 - `cfg_fontFamily`, `cfg_fontScale`, `cfg_colorSource` (`system|custom`), `cfg_customTheme`, `cfg_backgroundMode` (`theme|plain|image`), `cfg_backgroundImage`, `cfg_backgroundDim`; preview context keys `cfg_languageMode`, `cfg_use24Hour`, `cfg_digitStyle`.
-- Top live preview uses the default full Next Prayer layout with `preview: true`, `previewTokens` (draft appearance), `previewL10n`. Font model: bundled option + `Qt.fontFamilies()` sorted, cached at page creation (`refreshFonts()` on completed) — reopen page after installing fonts. `chosenFontMissing` warning if a non-empty custom family is not installed. Dynamic hint text explains Thmanyah auto-use or custom override. Theme cards from `ThemePresets.list()`; clicking sets `colorSource = "custom"` + theme id. Background image uses `QtQuick.Dialogs.FileDialog` and selectedFile URL; the image field accepts a path or URL.
-- `FontBundle` and `ThemeTokens` are instantiated as `Ui.FontBundle`/`Ui.ThemeTokens` inside the page; previews need `language: previewLanguage` so Arabic Thmanyah auto-selection works in the preview.
+- Top live preview uses the default full Next Prayer layout with `preview: true`, `previewTokens` (draft appearance), `previewL10n`. Font model: bundled option + `Qt.fontFamilies()` sorted, cached at page creation (`refreshFonts()` on completed) — reopen page after installing fonts. `chosenFontMissing` warning if a non-empty custom family is not installed. Dynamic hint text explains the bundled pair or the custom override. Theme cards from `ThemePresets.list()`; clicking sets `colorSource = "custom"` + theme id. Background image uses `QtQuick.Dialogs.FileDialog` and selectedFile URL; the image field accepts a path or URL.
+- `FontBundle` and `ThemeTokens` are instantiated as `Ui.FontBundle`/`Ui.ThemeTokens` inside the page.
 
 ## 7. Config schema (`contents/config/main.xml`)
 
@@ -205,7 +204,7 @@ All keys are serialized into `~/.config/plasma-org.kde.plasma.desktop-appletsrc`
 | Group | Keys (default) |
 |---|---|
 | General | `languageMode` `"system"` (`system|ar|en`), `locationName` `""`, `latitude` `21.4225`, `longitude` `39.8262`, `method` `"UmmAlQura"`, `madhab` `"shafi"` (`shafi|hanafi`), `use24Hour` `false`, `digitStyle` `"auto"` (`auto|arabic|western`), `hijriOffset` `0` (−2…2), `adjFajr/adjSunrise/adjDhuhr/adjAsr/adjMaghrib/adjIsha` `0` (−30…30 in UI, engine accepts any int), `notificationsEnabled` `false`, `notifyAtPrayer` `true`, `notifyPreMinutes` `10` (0–60) |
-| Appearance | `fontFamily` `""` (empty = auto: Arabic uses Thmanyah if installed else bundled; English bundled; non-empty installed family overrides all), `fontScale` `1.0`, `colorSource` `"system"`, `customTheme` `"sahar"`, `backgroundMode` `"theme"`, `backgroundImage` `""`, `backgroundDim` `0.45` |
+| Appearance | `fontFamily` `""` (empty = bundled Reem Kufi + Vazirmatn; non-empty installed family overrides all), `fontScale` `1.0`, `colorSource` `"system"`, `customTheme` `"sahar"`, `backgroundMode` `"theme"`, `backgroundImage` `""`, `backgroundDim` `0.45` |
 | Layout | `layoutJson` `""` (empty/invalid → default Next Prayer layout) |
 
 Adding a config key requires updating `main.xml`, the config page `cfg_*` property, any preview context declarations (`configLayout`/`configAppearance`), and tests if relevant.
@@ -224,7 +223,7 @@ Run everything from the repo root.
 
 Visual harnesses (manual; launch with `/usr/lib64/qt6/bin/qml`, screenshot, read the PNG, kill qml):
 
-- `tests/qml/VisualHarness.qml` — Arabic/Layl + English/Sahar full cards, horizontal/vertical compact panels; exercises Thmanyah auto-selection and themes.
+- `tests/qml/VisualHarness.qml` — Arabic/Layl + English/Sahar full cards, horizontal/vertical compact panels; exercises themes.
 - `tests/qml/GalleryHarness.qml` — every element type/variant in one tall Arabic card (uses a custom raw layout).
 - `tests/qml/StatusHarness.qml` — invalid English/Sahar card + empty Arabic/Layl card, both with `appletMode: true` so the Open settings button is visible.
 
@@ -244,10 +243,10 @@ When adding an element: add `elements/X.qml`, register manifest in `ElementRegis
 **Add a language**
 1. Copy `L10nEn.js` → `L10nXx.js`, translate `strings` (including notification/status/settings labels used by the widget) and implement `formatHM`.
 2. Import/register in `L10n.js` (`CATALOGS`), add tests in `l10n.test.mjs`; update `configGeneral.qml`'s `languageModel` if the switcher should offer it (currently system/ar/en).
-3. Verify RTL/LTR, numerals, prayer names, date names, countdown grammar, font coverage (bundled IBM Plex Sans Arabic has Arabic + Latin; Thmanyah is auto only for language `ar`). Settings chrome remains English until localized separately.
+3. Verify RTL/LTR, numerals, prayer names, date names, countdown grammar, font coverage (both bundled fonts cover Arabic + Latin). Settings chrome remains English until localized separately.
 
 **Add or change a theme preset**
-Add an object to `ThemePresets.js` (`id`, `name`, `nameAr`, all color keys) and ensure `ThemeTokens` uses it. Keep contrast injections ≥ 4.5:1; add to tests if changed. Background behavior is in `FullRepresentation.qml` (theme gradient + mihrab watermark, plain, image). Presets are offered via `ThemePresets.list()` in Appearance.
+Add an object to `ThemePresets.js` (`id`, `name`, `nameAr`, all color keys) and ensure `ThemeTokens` uses it. Keep contrast injections ≥ 4.5:1; add to tests if changed. Background behavior is in `FullRepresentation.qml` (theme gradient, plain, image). Presets are offered via `ThemePresets.list()` in Appearance.
 
 **Install a font locally / update Thmanyah**
 `./scripts/install-thmanyah-font.sh [dir]` (copies user-provided files, no download) then `fc-cache`. Reopen Appearance; `installedFamilies` refreshes when the page/ widget appearance changes. Do not put font files in `package/`.
@@ -262,7 +261,8 @@ Bump `KPlugin.Version` in `package/metadata.json`, update README version/what-wo
 - **v0.3:** Adopted **Islamicons** prayer glyphs; custom app badge; invalid/empty status cards; customizer feedback/palette keyboard/conditional Inspector props; larger full list/footer type + Arabic line height; Kirigami-timed progress animation. Header/ornament switched away from the old eight-point star because the user disliked it.
 - **v0.4:** Offline 55-city preset picker, reorganized General (collapsible adjustments and notifications, advanced coords), city-aware localized location label, bottom-sheet Inspector.
 - **v0.5:** App badge in the header (`ornament variant "badge"`), low-opacity `prayer-times-mihrab` background watermark, Layout overhaul: preset gallery + "Customised"/reset, no top palette, per-section Add-element sheet, section move in Inspector, shortened helper copy. Mizan verified as paid and not installed.
-- The long-standing UX goals from the review: core glance (next prayer/time/countdown) stays obvious; preview uses the real renderer; settings avoid long forms; offline and private; Arabic typography (Thmanyah when installed, IBM Plex fallback) and RTL are first-class; no hard-coded Breeze colors; no Union imports.
+- **v0.6:** Reem Kufi + Vazirmatn replace IBM Plex and automatic Thmanyah; sun path progress variant (`SunArc.qml`, `SunCurve.js`); original solid glyphs replace Islamicons; new preset layouts; badge and watermark removed; Arabic short countdown uses whole words under an hour; list times omit AM/PM; popup minimum height follows its content.
+- The long-standing UX goals from the review: core glance (next prayer/time/countdown) stays obvious; preview uses the real renderer; settings avoid long forms; offline and private; Arabic typography (Reem Kufi and Vazirmatn) and RTL are first-class; no hard-coded Breeze colors; no Union imports.
 
 ## 11. Open work / next slices
 

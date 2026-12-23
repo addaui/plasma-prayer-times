@@ -16,6 +16,9 @@ Item {
     property string align: "center"
     property string surface: "full"
     property real availableWidth: 0
+    // Where a text-like element sits in the space a stretched row gives it:
+    // "fill", or "start" / "center" / "end" when it shares the row.
+    property string placement: "fill"
 
     readonly property bool known: element && Registry.has(element.type)
     readonly property bool hiddenByFit: element && element.fit === "hideTight" && tight
@@ -24,6 +27,9 @@ Item {
     visible: known && !hiddenByFit
     implicitWidth: visible && loader.item ? loader.item.implicitWidth : 0
     implicitHeight: visible && loader.item ? loader.item.implicitHeight : 0
+    baselineOffset: loader.item ? loader.item.baselineOffset : 0
+    // The trailing element keeps its size; the leading one shrinks first.
+    Layout.minimumWidth: placement === "end" ? implicitWidth : 0
     Layout.fillWidth: wantsFill
     Layout.alignment: {
         if (direction === "row") {
@@ -40,7 +46,12 @@ Item {
 
     Loader {
         id: loader
-        anchors.fill: parent
+        readonly property bool fills: host.placement === "fill"
+        width: fills || !item ? host.width : Math.min(item.implicitWidth, host.width)
+        height: host.height
+        anchors.left: fills || host.placement === "start" ? parent.left : undefined
+        anchors.right: host.placement === "end" ? parent.right : undefined
+        anchors.horizontalCenter: host.placement === "center" ? parent.horizontalCenter : undefined
         source: host.known ? Registry.componentFor(host.element.type) : ""
     }
 

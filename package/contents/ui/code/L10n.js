@@ -87,6 +87,13 @@ function make(lang, digitStyle, use24) {
         return t("prayer." + id);
     }
 
+    // Clock time without AM/PM, for lists where the order makes it obvious.
+    function clock(ms) {
+        var d = new Date(ms);
+        var h = d.getHours();
+        return digits(use24 ? pad2(h) : (h % 12 || 12)) + ":" + digits(pad2(d.getMinutes()));
+    }
+
     function time(ms) {
         var d = new Date(ms);
         var h = d.getHours();
@@ -224,6 +231,7 @@ function make(lang, digitStyle, use24) {
         t: t,
         prayer: prayer,
         time: time,
+        clock: clock,
         countdown: countdown,
         countdownSample: countdownSample,
         percent: percent,

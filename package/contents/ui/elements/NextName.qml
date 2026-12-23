@@ -22,11 +22,17 @@ Text {
             withTomorrowHint: root.props.showTomorrowHint !== false
         });
     }
-    font.family: tokens ? tokens.fontFamily : ""
-    font.pixelSize: tokens ? tokens.fontPx(props.size || "m") : 16
-    font.weight: (props.emphasis || "primary") === "primary" ? Font.Medium : Font.Normal
+    readonly property bool display: tokens ? tokens.isDisplaySize(props.size || "m") : false
+    font.family: tokens ? (display ? tokens.displayFamily : tokens.fontFamily) : ""
+    readonly property real basePx: tokens ? tokens.fontPx(props.size || "m") : 16
+    font.pixelSize: basePx
+    font.weight: (props.emphasis || "primary") === "primary" ? (display ? Font.DemiBold : Font.Medium) : Font.Normal
     color: tokens ? tokens.colorFor(props.emphasis || "primary") : "black"
-    horizontalAlignment: l10n && l10n.isRtl ? Text.AlignRight : Text.AlignLeft
+    horizontalAlignment: Text.AlignLeft // mirrored for RTL by the surface
+    // Long names ("Fajr tomorrow") shrink to fit a narrow popup.
+    font.wordSpacing: display ? basePx * 0.1 : 0
+    fontSizeMode: Text.HorizontalFit
+    minimumPixelSize: Math.round(basePx * 0.6)
     verticalAlignment: Text.AlignVCenter
     textFormat: Text.PlainText
     wrapMode: Text.NoWrap

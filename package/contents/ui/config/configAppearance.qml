@@ -57,7 +57,7 @@ KCM.SimpleKCM {
     readonly property var previewLayout: LayoutModel.defaults().surfaces.full
 
     readonly property var backgroundModel: [
-        { value: "theme", text: "Preset gradient + ornament" },
+        { value: "theme", text: "Preset gradient" },
         { value: "plain", text: "Solid card color" },
         { value: "image", text: "Image with dim overlay" }
     ]
@@ -75,7 +75,7 @@ KCM.SimpleKCM {
     }
 
     function refreshFonts() {
-        var model = [{ value: "", text: "Bundled — IBM Plex Sans Arabic" }];
+        var model = [{ value: "", text: "Bundled: Reem Kufi and Vazirmatn" }];
         for (var i = 0; i < installedFonts.length; i++) {
             model.push({ value: installedFonts[i], text: installedFonts[i] });
         }
@@ -92,6 +92,7 @@ KCM.SimpleKCM {
         id: previewTokens
         appearance: page.previewAppearance
         bundledFamily: bundledFonts.family
+        bundledDisplayFamily: bundledFonts.displayFamily
         language: page.previewLanguage
     }
 
@@ -169,12 +170,9 @@ KCM.SimpleKCM {
                     return "All widget text uses \"" + page.cfg_fontFamily + "\".";
                 }
                 if (page.cfg_fontFamily.length > 0) {
-                    return "Arabic uses Thmanyah Sans if installed, otherwise the bundled IBM Plex Sans Arabic; English uses IBM Plex Sans Arabic. The missing custom family is ignored.";
+                    return "That font is not installed, so the bundled fonts are used instead.";
                 }
-                if (previewTokens.thmanyahAvailable) {
-                    return "Arabic text automatically uses the locally installed Thmanyah Sans. English uses the bundled IBM Plex Sans Arabic (OFL). Pick a font above to use one family for all text.";
-                }
-                return "Arabic text uses the bundled IBM Plex Sans Arabic (OFL). Install Thmanyah Sans for local use (font.thmanyah.com) and it will be used automatically for Arabic; it is never bundled with the widget.";
+                return "The large prayer name uses Reem Kufi; times and all other text use Vazirmatn. Pick a font above to use one family for everything.";
             }
         }
 

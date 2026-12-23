@@ -50,6 +50,12 @@ test("time formatting follows language, clock, and digit settings", () => {
     assert.equal(L10n.make("en", "arabic", true).time(at(17, 45)), "١٧:٤٥");
 });
 
+test("list clock omits AM/PM but keeps digits and 24-hour style", () => {
+    assert.equal(L10n.make("ar", "auto", false).clock(at(17, 45)), "٥:٤٥");
+    assert.equal(L10n.make("en", "auto", false).clock(at(0, 5)), "12:05");
+    assert.equal(L10n.make("en", "auto", true).clock(at(17, 45)), "17:45");
+});
+
 test("prayer names, Friday, and tomorrow hint", () => {
     const ar = L10n.make("ar", "auto", false);
     assert.equal(ar.prayer("asr"), "العصر");
@@ -81,10 +87,10 @@ test("Arabic countdown grammar: dual, plural, and prefix", () => {
         assert.equal(ar.countdown(fake(minutes), "long", true), expected, `long ${minutes}`);
     }
     assert.equal(ar.countdown(fake(83), "long", false), "ساعة و٢٣ دقيقة");
-    assert.equal(ar.countdown(fake(105), "short", true), "بعد ١س ٤٥د");
-    assert.equal(ar.countdown(fake(23), "short", true), "بعد ٢٣د");
-    assert.equal(ar.countdown(fake(120), "short", true), "بعد ٢س");
-    assert.equal(ar.countdown(fake(183), "short", false), "٣س ٣د");
+    assert.equal(ar.countdown(fake(105), "short", true), "بعد ١ س ٤٥ د");
+    assert.equal(ar.countdown(fake(23), "short", true), "بعد ٢٣ دقيقة");
+    assert.equal(ar.countdown(fake(120), "short", true), "بعد ساعتين");
+    assert.equal(ar.countdown(fake(183), "short", false), "٣ س ٣ د");
     assert.equal(ar.countdown(fake(83), "clock", true), "١:٢٣");
     assert.equal(ar.countdown(fake(83), "minutes", true), "بعد ٨٣ دقيقة");
     assert.equal(ar.countdown(fake(83), "until", true), "حتى ٥:٤٥ م");

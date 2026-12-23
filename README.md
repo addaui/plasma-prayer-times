@@ -4,22 +4,23 @@ Offline prayer times for Plasma 6 with a schema-driven layout customizer, system
 
 - Plugin id: `org.addaui.prayertimes`
 - Category: Date and Time
-- Current test build: **0.5.0**
+- Current test build: **0.6.0**
 - Research notes: [`docs/research/2026-12-23-prayer-times-widget-research.md`](docs/research/2026-12-23-prayer-times-widget-research.md)
 - Design: [`docs/superpowers/specs/2026-12-23-prayer-times-widget-design.md`](docs/superpowers/specs/2026-12-23-prayer-times-widget-design.md)
 - Working on the code: [`AGENTS.md`](AGENTS.md) (commands, rules, finish checklist) and [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) (architecture, contracts, gotchas, recipes)
 
-## What works in 0.5.0
+## What works in 0.6.0
 
 - **Local calculation only** with [Adhan.js](https://github.com/batoulapps/adhan-js) 4.4.6 (MIT): 12 calculation methods, Shafi/Hanafi Asr, per-prayer minute adjustments, high-latitude polar-circle fallback, Hijri date with ±2 day offset, and transient “prayer has entered” state. No network at runtime.
 - **Panel + popup/desktop views** render from separate configurable layouts.
 - **Layout customizer** with presets (Next Prayer, Minimal, All Prayers, Hero), real live preview, width slider, preview-only language switch, palette, draggable chips and palette tokens, arrow/remove buttons, per-section direction/alignment/gap, and a manifest-generated inspector.
-- **13 elements**: next-prayer icon, name, time, countdown (short / clock / until / long / minutes), progress bar and ring, prayer list/strip, labels, Hijri date, Gregorian date, location, custom text, ornaments, divider.
-- **Fonts**: **Arabic automatically uses Thmanyah Sans when it is installed locally** (the font is never bundled or redistributed — see below), otherwise it uses the bundled **IBM Plex Sans Arabic** (OFL, Regular/Medium/SemiBold/Bold). English uses the bundled family unless you pick a custom font. Any installed family can be selected in Appearance for all widget text; missing families fall back to the automatic font.
-- **Themes**: Follow system / Plasma (including Breeze + Union when you enable it) or custom presets **Sahar**, **Layl**, **Nūr**, **Fajr**, with preset gradient + ornament, solid card, or custom image with dim overlay. Compact panels stay transparent; custom mode draws its own card in the full view.
+- **13 elements**: next-prayer icon, name, time, countdown (short / clock / until / long / minutes), progress (sun path, bar or ring), prayer list/strip, labels, Hijri date, Gregorian date, location, custom text, ornaments, divider.
+- **Fonts**: the large prayer name is set in **Reem Kufi**, a geometric Kufic; times, lists and everything else use **Vazirmatn**. Both are bundled (OFL). Any installed family can replace them in Appearance; missing families fall back to the bundled fonts.
+- **Themes**: Follow system / Plasma (including Breeze + Union when you enable it) or custom presets **Sahar**, **Layl**, **Nūr**, **Fajr**, with preset gradient, solid card, or custom image with dim overlay. Compact panels stay transparent; custom mode draws its own card in the full view.
 - **Languages**: `Follow System` (resolved from system UI languages, English fallback), `العربية` (RTL), `English` (LTR). Widget content, prayer names, countdown grammar (Arabic singular/dual/plural), dates, digits, and preview switch. Layout direction follows the widget language, not the desktop.
 - **Prayer notifications** (off by default; enable in General): native KDE notifications when a prayer time enters (not sunrise) and an optional pre-reminder (0–60 minutes, default 10). Titles/bodies follow the widget language, use Jumu'ah on Friday, and use “Fajr tomorrow” after Isha. Notifications respect Do Not Disturb and are not sent retroactively; the widget must be running.
-- **Icons & brand**: prayer glyphs are the purpose-built **Islamicons** (MIT) set — a shared sun-path arc across Fajr/Sunrise/Dhuhr/Asr/Maghrib/Isha. The popup/desktop header uses the custom **app badge** (`app.svg`, built from the `prayer-times` glyph) instead of an ornament, and the background watermark is the matching `prayer-times-mihrab` line-art at low opacity. Ornament options are app badge / eight-point star / mihrab arch / crescent. UI actions stay on Breeze icons. Attribution is in `THIRD_PARTY_NOTICES.md`.
+- **Sun path**: the popup draws the sun at its real position for the day, from the actual sunrise and maghrib times. Each prayer is a dot on the curve, the stretch since the last prayer is lit, and the sun becomes an outline below the horizon.
+- **Glyphs**: six original solid prayer glyphs, each with its own silhouette so they stay distinct at panel size. Ornaments: app badge, eight-point star, mihrab arch, crescent.
 - **Resilient states**: invalid calculation settings show an explained error card with an “Open settings” button (and the same reason in the panel tooltip); an empty layout shows an empty-state card instead of a blank widget.
 - **Friendlier General settings**: choose from 55 offline city presets instead of typing coordinates; custom coordinates/label live under **Advanced**. Adjustments and notification details are collapsed until needed, so the page reads as Language → Location → Calculation → Display → Adjustments → Notifications. City coordinates matching a preset display the localized city name in the widget.
 - **Redesigned Layout editor**: preview first, then a visual preset gallery (Next Prayer / Minimal / All Prayers / Hero) with a “Customised” badge and reset. The separate palette is gone: each section has its own **Add element** button that opens a categorized chooser sheet. Clicking a chip opens a bottom-sheet inspector (including a “Section” move menu when there are multiple sections); chip drag-reorder, drop highlighting, keyboard-friendly arrows and conditional props remain.
@@ -84,25 +85,13 @@ Right-click the widget → **Configure Prayer Times…**. Settings has three pag
 
 ### Appearance
 
-- Font (Bundled IBM Plex Sans Arabic or any installed family), text scale 85–130%. With no custom font selected, **Arabic automatically uses a locally installed `thmanyah sans`** and English uses the bundled IBM Plex Sans Arabic; choose a font explicitly to override both.
+- Font (bundled Reem Kufi + Vazirmatn, or any installed family), text scale 85–130%. Choosing a font replaces both bundled families.
 - Color source: Follow system / Plasma theme or Custom. Theme cards select Sahar/Layl/Nūr/Fajr and switch to custom automatically.
-- Custom background: preset gradient + ornament, solid card, or image with a dim overlay. The preview updates live.
+- Custom background: preset gradient, solid card, or image with a dim overlay. The preview updates live.
 
-### Thmanyah font for Arabic
+### Using Thmanyah
 
-Thmanyah (ثمانية) is **not bundled or redistributed** by this widget because its [licence](https://font.thmanyah.com/licenses-en) prohibits sharing the font files or making them extractable. Instead:
-
-1. Request the official download at <https://font.thmanyah.com/> (the site emails the font files) and extract them.
-2. Install the Thmanyah Sans files for your user, either with your font manager or:
-
-   ```bash
-   ./scripts/install-thmanyah-font.sh /path/to/extracted/fonts
-   ```
-
-   The script only copies files you already have into `~/.local/share/fonts/thmanyah/` and runs `fc-cache`; it never downloads the font. If no directory is given it searches `~/Downloads`.
-3. Reopen the widget's settings (or restart the widget). Arabic text now uses Thmanyah Sans automatically. Appearance shows whether Thmanyah was detected.
-
-On this machine the Thmanyah Sans WOFF2 files already present in `~/my-projects/ai-course/public/fonts` were installed this way; no Thmanyah font file exists in the repo or package. If your system's font stack does not read WOFF2, use the TTF/OTF from the official download.
+Thmanyah (ثمانية) is not bundled because its [licence](https://font.thmanyah.com/licenses-en) prohibits sharing the files. If you have the official files, install them with your font manager or `./scripts/install-thmanyah-font.sh /path/to/fonts`, then choose **thmanyah sans** in Appearance.
 
 ## Files
 
@@ -159,9 +148,10 @@ Visual checks used during development:
 
 ```bash
 /usr/lib64/qt6/bin/qml tests/qml/VisualHarness.qml     # default layouts, themes, RTL/LTR, panels
+/usr/lib64/qt6/bin/qml tests/qml/DayHarness.qml        # popup through the day, presets, narrow widths
 /usr/lib64/qt6/bin/qml tests/qml/GalleryHarness.qml    # every element type/variant
 ```
 
-`tests/` (38 Node tests + 21 QML tests) covers: engine outputs for Makkah 2026-12-23, midnight/after-Isha boundaries, Jumu'ah, madhab/adjustments/Hijri offset, invalid locations/times, DST/date-line/polar cities, Arabic countdown grammar, Follow System resolution, manifest/catalog completeness, presets, layout normalization/corruption, theme contrast, notification due-events (at-time, pre-reminder, long jumps, tomorrow's Fajr before midnight, localized text), bundled icon/licence/metadata checks, conditional-prop visibility, city preset lookup/localization, QML engine smoke, customizer page logic (add/drop/move/preset/remove/surface switching/preview language/external reload/inspector move), and General page city/coordinate logic.
+`tests/` (42 Node tests + 21 QML tests) covers: engine outputs for Makkah 2026-12-23, midnight/after-Isha boundaries, Jumu'ah, madhab/adjustments/Hijri offset, invalid locations/times, DST/date-line/polar cities, Arabic countdown grammar, Follow System resolution, manifest/catalog completeness, presets, layout normalization/corruption, theme contrast, notification due-events (at-time, pre-reminder, long jumps, tomorrow's Fajr before midnight, localized text), bundled icon/licence/metadata checks, conditional-prop visibility, city preset lookup/localization, QML engine smoke, customizer page logic (add/drop/move/preset/remove/surface switching/preview language/external reload/inspector move), and General page city/coordinate logic.
 
-Adhan.js and IBM Plex notices are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). This project is GPL-3.0-or-later; see [`LICENSE`](LICENSE).
+Adhan.js and font notices are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). This project is GPL-3.0-or-later; see [`LICENSE`](LICENSE).

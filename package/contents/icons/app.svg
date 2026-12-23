@@ -1,18 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#142238"/>
-      <stop offset="1" stop-color="#0A1220"/>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1F6F78"/>
+      <stop offset="1" stop-color="#123F4F"/>
     </linearGradient>
+    <clipPath id="tile"><rect x="4" y="4" width="56" height="56" rx="13"/></clipPath>
   </defs>
-  <rect x="5" y="5" width="54" height="54" rx="14" fill="url(#bg)" stroke="#E0B25B" stroke-opacity="0.35" stroke-width="1.5"/>
-  <g transform="translate(10.4 9.95) scale(1.8)" fill="none" stroke="#F3E9D2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M2 22h7"/>
-    <path d="M2 22V9.5c0-1.4.8-2.4 2-3.5 1.2 1.1 2 2.1 2 3.5V22"/>
-    <path d="M4 6V4"/>
-    <path d="M6 13h3.5"/>
-    <path d="M9.5 13C7.3 11.5 6.8 9.5 7.4 8 8.2 5.9 11 4.8 12 2.5c1 2.3 3.8 3.4 4.6 5.5"/>
-    <circle cx="16.5" cy="16.5" r="5.5"/>
-    <path d="M16.5 13.5v3l2 1.5"/>
-  </g>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#sky)"/>
+  <rect x="4" y="38" width="56" height="22" fill="#0B2C3A" clip-path="url(#tile)"/>
+  <path d="M9 49.20L10 48.23L11 47.11L12 45.85L13 44.48L14 43.01L15 41.45L16 39.84L17 38.18L18 36.50L19 34.82L20 33.16L21 31.55L22 29.99L23 28.52L24 27.15L25 25.89L26 24.77L27 23.80L28 22.99L29 22.34L30 21.88L31 21.59L32 21.50L33 21.59L34 21.88L35 22.34L36 22.99L37 23.80L38 24.77L39 25.89L40 27.15L41 28.52L42 29.99L43 31.55L44 33.16L45 34.82L46 36.50L47 38.18L48 39.84L49 41.45L50 43.01L51 44.48L52 45.85L53 47.11L54 48.23L55 49.20" fill="none" stroke="#BFE0DC" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="41" cy="28.52" r="7.6" fill="#FFC857"/>
 </svg>

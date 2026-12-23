@@ -14,7 +14,11 @@ Text {
     font.pixelSize: tokens ? tokens.fontPx(props.size || "l") : 22
     font.weight: (props.emphasis || "primary") === "primary" ? Font.Medium : Font.Normal
     color: tokens ? tokens.colorFor(props.emphasis || "primary") : "black"
-    horizontalAlignment: l10n && l10n.isRtl ? Text.AlignRight : Text.AlignLeft
+    horizontalAlignment: Text.AlignLeft // mirrored for RTL by the surface
     textFormat: Text.PlainText
     wrapMode: Text.NoWrap
+    // Shrink rather than elide: an eliding Text that starts at width 0 reports
+    // no implicit width and never grows back.
+    fontSizeMode: Text.HorizontalFit
+    minimumPixelSize: Math.max(9, Math.round(font.pixelSize * 0.7))
 }

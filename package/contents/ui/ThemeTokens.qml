@@ -8,9 +8,9 @@ QtObject {
     id: tokens
 
     property var appearance: ({})
-    property string bundledFamily: "IBM Plex Sans Arabic"
-    // Resolved widget/preview language; Arabic automatically prefers the locally
-    // installed Thmanyah Sans font when present (it is never bundled).
+    property string bundledFamily: "Vazirmatn"
+    property string bundledDisplayFamily: "Reem Kufi"
+    // Resolved widget/preview language.
     property string language: ""
 
     readonly property string colorSource: appearance && appearance.colorSource === "custom" ? "custom" : "system"
@@ -36,19 +36,9 @@ QtObject {
     }
     readonly property string requestedFont: appearance && appearance.fontFamily ? String(appearance.fontFamily) : ""
     readonly property bool customFontAvailable: requestedFont.length > 0 && installedFamilies.indexOf(requestedFont) >= 0
-    readonly property string thmanyahFamily: {
-        for (var i = 0; i < installedFamilies.length; i++) {
-            if (String(installedFamilies[i]).toLowerCase() === "thmanyah sans") {
-                return String(installedFamilies[i]);
-            }
-        }
-        return "";
-    }
-    readonly property bool thmanyahAvailable: thmanyahFamily.length > 0
-    readonly property string automaticFontFamily: language === "ar"
-        ? (thmanyahAvailable ? thmanyahFamily : bundledFamily)
-        : bundledFamily
-    readonly property string fontFamily: customFontAvailable ? requestedFont : automaticFontFamily
+    readonly property string fontFamily: customFontAvailable ? requestedFont : bundledFamily
+    // Used for the large prayer name only; a custom font replaces both families.
+    readonly property string displayFamily: customFontAvailable ? requestedFont : bundledDisplayFamily
 
     readonly property color _presetText: preset.text
     readonly property color _presetMuted: preset.muted
@@ -65,6 +55,9 @@ QtObject {
     readonly property color accentColor: custom ? _presetAccent : Kirigami.Theme.highlightColor
     readonly property color onAccentColor: custom ? _presetOnAccent : Kirigami.Theme.highlightedTextColor
     readonly property color trackColor: custom ? _presetTrack : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.14)
+    // The unlit part of the sun path: a line, so it needs more presence than a track.
+    readonly property color curveColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.38)
+    readonly property color highlightFill: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16)
     readonly property color borderColor: custom
         ? Qt.rgba(_presetAccent.r, _presetAccent.g, _presetAccent.b, 0.28)
         : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.14)
@@ -90,6 +83,11 @@ QtObject {
 
     readonly property real cardRadius: Math.round(14 * scale)
     readonly property real cardPadding: Math.round(18 * scale)
+
+    // Reem Kufi only at sizes where its geometry reads; small text stays in the text face.
+    function isDisplaySize(size) {
+        return size === "l" || size === "xl" || size === "xxl";
+    }
 
     function fontPx(size) {
         switch (size) {

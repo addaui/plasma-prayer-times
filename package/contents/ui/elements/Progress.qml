@@ -22,8 +22,8 @@ Item {
     readonly property real ringFontPx: tokens ? tokens.fontPx("s") : 13
     readonly property string percentText: prayerState && prayerState.isValid && l10n ? l10n.percent(progress) : ""
 
-    implicitWidth: variant === "ring" ? ringSize : lineMinWidth
-    implicitHeight: variant === "ring" ? ringSize : thick
+    implicitWidth: variant === "ring" ? ringSize : variant === "arc" ? arcLoader.implicitWidth : lineMinWidth
+    implicitHeight: variant === "ring" ? ringSize : variant === "arc" ? arcLoader.implicitHeight : thick
 
     onProgressChanged: ringCanvas.requestPaint()
     onRingTrackColorChanged: ringCanvas.requestPaint()
@@ -31,10 +31,23 @@ Item {
     onRingSizeChanged: ringCanvas.requestPaint()
     onVariantChanged: ringCanvas.requestPaint()
 
+    // Sun path variant
+    Loader {
+        id: arcLoader
+        active: root.variant === "arc"
+        anchors.fill: parent
+        sourceComponent: SunArc {
+            prayerState: root.prayerState
+            tokens: root.tokens
+            l10n: root.l10n
+            lineWidth: root.thicknessKey === "s" ? 1.5 : root.thicknessKey === "l" ? 3.5 : 2.5
+        }
+    }
+
     // Linear variant
     Rectangle {
         id: track
-        visible: root.variant !== "ring"
+        visible: root.variant === "line"
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
         height: root.thick
@@ -42,6 +55,7 @@ Item {
         color: root.ringTrackColor
 
         Rectangle {
+            anchors.left: parent.left
             width: Math.max(height, track.width * root.progress)
             height: parent.height
             radius: height / 2

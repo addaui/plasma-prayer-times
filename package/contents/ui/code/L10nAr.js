@@ -116,13 +116,14 @@ var strings = {
     "opt.primary": "أساسي",
     "opt.muted": "باهت",
     "opt.accent": "مميز",
-    "opt.countShort": "مختصر · ١س ٢٣د",
+    "opt.countShort": "مختصر · ١ س ٢٣ د",
     "opt.countClock": "ساعة · ١:٢٣",
     "opt.countUntil": "حتى الوقت · حتى ٣:٤٧ م",
     "opt.countLong": "طويل · ساعة و٢٣ دقيقة",
     "opt.countMinutes": "إجمالي الدقائق · ٨٣ دقيقة",
     "opt.line": "خط",
     "opt.ring": "حلقة",
+    "opt.arc": "مسار الشمس",
     "opt.auto": "تلقائي",
     "opt.horizontal": "أفقي",
     "opt.vertical": "عمودي",
@@ -172,10 +173,10 @@ function minutePart(n, digits) {
 
 function formatHM(hours, minutes, short, digits) {
     if (short) {
-        var brief = [];
-        if (hours > 0) brief.push(digits(hours) + "س");
-        if (minutes > 0) brief.push(digits(minutes) + "د");
-        return brief.length ? brief.join(" ") : digits(0) + "د";
+        // Under an hour there is room for the real word; abbreviate only pairs.
+        if (hours === 0) return minutes > 0 ? minutePart(minutes, digits) : digits(0) + " دقيقة";
+        if (minutes === 0) return hourPart(hours, digits);
+        return digits(hours) + " س " + digits(minutes) + " د";
     }
     var parts = [];
     if (hours > 0) parts.push(hourPart(hours, digits));

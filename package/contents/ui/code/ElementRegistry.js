@@ -95,7 +95,8 @@ var ELEMENTS = [
                 key: "variant", labelKey: "prop.variant", type: "enum", default: "line",
                 options: [
                     { value: "line", labelKey: "opt.line" },
-                    { value: "ring", labelKey: "opt.ring" }
+                    { value: "ring", labelKey: "opt.ring" },
+                    { value: "arc", labelKey: "opt.arc" }
                 ]
             },
             {
@@ -281,6 +282,13 @@ function has(type) {
 
 function list() {
     return ELEMENTS;
+}
+
+// Elements that are a single line of text and can share a baseline.
+var TEXT_TYPES = ["next.name", "next.time", "countdown", "label", "hijri.date", "gregorian.date", "location", "custom.text"];
+
+function isText(type) {
+    return TEXT_TYPES.indexOf(type) >= 0;
 }
 
 function componentFor(type) {

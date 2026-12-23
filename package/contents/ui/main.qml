@@ -71,6 +71,7 @@ PlasmoidItem {
         id: theme
         appearance: root.appearanceCfg
         bundledFamily: bundledFonts.family
+        bundledDisplayFamily: bundledFonts.displayFamily
         language: root.resolvedLanguage
     }
 

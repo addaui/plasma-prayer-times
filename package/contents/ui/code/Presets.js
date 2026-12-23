@@ -16,7 +16,7 @@ function nextPrayer() {
     return {
         panelHorizontal: {
             sections: [
-                section("row", "center", "s", [
+                section("row", "center", "m", [
                     item("next.icon", { size: "m" }),
                     item("next.name", { size: "m", emphasis: "primary", showTomorrowHint: true }),
                     item("next.time", { size: "m", emphasis: "primary" }),
@@ -35,25 +35,20 @@ function nextPrayer() {
         },
         full: {
             sections: [
-                section("row", "center", "s", [
-                    item("ornament", { variant: "badge", size: "m" }),
-                    item("label", { variant: "title", size: "m", emphasis: "muted" })
-                ]),
-                section("row", "center", "s", [
-                    item("next.icon", { size: "xl" }),
+                section("row", "stretch", "m", [
                     item("next.name", { size: "xl", emphasis: "primary", showTomorrowHint: true }),
-                    item("next.time", { size: "xl", emphasis: "primary" })
+                    item("next.time", { size: "l", emphasis: "primary" })
                 ]),
-                section("row", "center", "xs", [
-                    item("countdown", { format: "short", prefix: true, size: "m", emphasis: "accent" })
-                ]),
-                section("row", "stretch", "s", [
-                    item("progress", { variant: "line", thickness: "m", showPercent: false, size: "l" })
+                section("row", "start", "s", [
+                    item("countdown", { format: "long", prefix: true, size: "m", emphasis: "muted" })
                 ]),
                 section("row", "stretch", "s", [
-                    item("prayer.list", { orientation: "vertical", content: "nameTime", showSunrise: true, highlightNext: true, size: "m" })
+                    item("progress", { variant: "arc", thickness: "m", showPercent: false, size: "l" })
                 ]),
-                section("row", "center", "m", [
+                section("row", "stretch", "s", [
+                    item("prayer.list", { orientation: "vertical", content: "iconNameTime", showSunrise: true, highlightNext: true, size: "m" })
+                ]),
+                section("row", "stretch", "m", [
                     item("hijri.date", { style: "long", size: "s", emphasis: "muted" }),
                     item("gregorian.date", { style: "date", size: "s", emphasis: "muted" })
                 ])
@@ -82,18 +77,15 @@ function minimal() {
         },
         full: {
             sections: [
-                section("row", "center", "s", [
-                    item("next.icon", { size: "l" }),
-                    item("next.time", { size: "xl", emphasis: "primary" })
+                section("row", "stretch", "m", [
+                    item("next.name", { size: "xl", emphasis: "primary", showTomorrowHint: true }),
+                    item("next.time", { size: "l", emphasis: "primary" })
+                ]),
+                section("row", "start", "s", [
+                    item("countdown", { format: "long", prefix: true, size: "m", emphasis: "muted" })
                 ]),
                 section("row", "stretch", "s", [
-                    item("progress", { variant: "line", thickness: "m", showPercent: false, size: "l" })
-                ]),
-                section("row", "stretch", "s", [
-                    item("prayer.list", { orientation: "vertical", content: "nameTime", showSunrise: true, highlightNext: true, size: "m" })
-                ]),
-                section("row", "center", "s", [
-                    item("label", { variant: "status", size: "xs", emphasis: "muted" })
+                    item("progress", { variant: "arc", thickness: "m", showPercent: false, size: "l" })
                 ])
             ]
         }
@@ -121,16 +113,15 @@ function allPrayers() {
         },
         full: {
             sections: [
-                section("row", "center", "s", [
-                    item("ornament", { variant: "badge", size: "m" }),
-                    item("label", { variant: "title", size: "m", emphasis: "muted" })
-                ]),
-                section("row", "stretch", "s", [
-                    item("prayer.list", { orientation: "vertical", content: "nameTime", showSunrise: true, highlightNext: true, size: "m" })
-                ]),
-                section("row", "center", "m", [
+                section("row", "stretch", "m", [
                     item("hijri.date", { style: "long", size: "s", emphasis: "muted" }),
                     item("gregorian.date", { style: "date", size: "s", emphasis: "muted" })
+                ]),
+                section("row", "stretch", "s", [
+                    item("divider", {})
+                ]),
+                section("row", "stretch", "s", [
+                    item("prayer.list", { orientation: "vertical", content: "iconNameTime", showSunrise: true, highlightNext: true, size: "m" })
                 ])
             ]
         }
@@ -141,7 +132,7 @@ function hero() {
     return {
         panelHorizontal: {
             sections: [
-                section("row", "center", "s", [
+                section("row", "center", "m", [
                     item("next.icon", { size: "m" }),
                     item("next.name", { size: "m", emphasis: "primary", showTomorrowHint: true }),
                     item("countdown", { format: "short", prefix: true, size: "m", emphasis: "accent" })
@@ -160,26 +151,23 @@ function hero() {
         full: {
             sections: [
                 section("row", "center", "s", [
-                    item("ornament", { variant: "badge", size: "m" }),
-                    item("label", { variant: "title", size: "m", emphasis: "muted" })
+                    item("next.name", { size: "xxl", emphasis: "primary", showTomorrowHint: true })
                 ]),
-                section("row", "center", "m", [
-                    item("next.icon", { size: "xxl" }),
-                    item("next.name", { size: "xl", emphasis: "primary", showTomorrowHint: true }),
-                    item("next.time", { size: "xl", emphasis: "primary" })
+                section("row", "center", "s", [
+                    item("next.time", { size: "l", emphasis: "primary" })
                 ]),
-                section("row", "center", "xs", [
-                    item("countdown", { format: "short", prefix: true, size: "l", emphasis: "accent" })
+                section("row", "center", "s", [
+                    item("countdown", { format: "long", prefix: true, size: "m", emphasis: "muted" })
                 ]),
                 section("row", "stretch", "s", [
-                    item("progress", { variant: "line", thickness: "m", showPercent: false, size: "l" })
+                    item("progress", { variant: "arc", thickness: "m", showPercent: false, size: "l" })
                 ]),
                 section("row", "stretch", "s", [
-                    item("prayer.list", { orientation: "vertical", content: "nameTime", showSunrise: true, highlightNext: true, size: "m" })
+                    item("prayer.list", { orientation: "vertical", content: "iconNameTime", showSunrise: true, highlightNext: true, size: "m" })
                 ]),
-                section("row", "center", "m", [
+                section("row", "stretch", "m", [
                     item("hijri.date", { style: "long", size: "s", emphasis: "muted" }),
-                    item("gregorian.date", { style: "full", size: "s", emphasis: "muted" })
+                    item("gregorian.date", { style: "date", size: "s", emphasis: "muted" })
                 ])
             ]
         }

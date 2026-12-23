@@ -85,8 +85,8 @@ TestCase {
         page.setSurface("full");
         compare(page.currentSurface, "full");
         compare(page.previewWidth, 360);
-        compare(page.currentSections.length, 6, "full hero preset");
-        compare(typesOf(page.currentSections[4].items), "prayer.list");
+        compare(page.currentSections.length, 5, "full keeps the default Next Prayer preset");
+        compare(typesOf(page.currentSections[3].items), "prayer.list");
 
         page.setSurface("panelVertical");
         compare(page.previewWidth, 84);
@@ -94,7 +94,7 @@ TestCase {
         compare(page.presetIndex, 3);
 
         page.setSurface("full");
-        compare(page.currentSections.length, 6, "full surface was not changed by panelVertical preset");
+        compare(page.currentSections.length, 5, "full surface was not changed by panelVertical preset");
     }
 
     function test_04_inspectorMutations() {

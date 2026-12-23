@@ -8,36 +8,31 @@
 - Use here: vendored as `vendor/adhan.umd.min.js` and wrapped for QML as
   `package/contents/ui/code/Adhan.js` by `scripts/vendor-adhan.mjs`.
 
-## Islamicons
+## Reem Kufi
 
-- Project: https://islamicons.org — https://github.com/nureddinhaji/islamicons
-- Copyright (c) 2026 Nureddin Haji
-- License: MIT — full text in `package/contents/icons/LICENSE-islamicons.txt`
-- Files: `prayer-fajr.svg`, `prayer-sunrise.svg`, `prayer-dhuhr.svg`,
-  `prayer-asr.svg`, `prayer-maghrib.svg`, `prayer-isha.svg`, `prayer-times.svg`,
-  `prayer-times-mihrab.svg` (from `fajr`, `sunrise`, `dhuhr`, `asr`, `maghrib`,
-  `isha`, `prayer-times`, `prayer-times-mihrab`),
-  `ornament-star.svg` (from `rub-el-hizb`), `ornament-arch.svg` (from
-  `mihrab`), `ornament-crescent.svg` (from `crescent`), and `app.svg`
-  (a custom tile built around the `prayer-times` glyph). `currentColor` was
-  replaced with `#000000` in the mask icons so Kirigami can tint them.
+- Project: https://github.com/aliftype/reem-kufi
+- Copyright 2015-2022 The Reem Kufi Project Authors (Reserved Font Name "Josefin Sans")
+- License: SIL Open Font License 1.1, full text in `package/contents/fonts/OFL-ReemKufi.txt`
+- File: `ReemKufi-Variable.ttf`, the unmodified `ReemKufi[wght].ttf` from Google Fonts.
 
-## IBM Plex Sans Arabic
+## Vazirmatn
 
-- Project: https://github.com/IBM/plex
-- Copyright © 2017 IBM Corp. (Reserved Font Name "Plex")
-- License: SIL Open Font License 1.1 — full text is in
-  `package/contents/fonts/OFL.txt`
-- Files bundled: Regular, Medium, SemiBold, Bold (unmodified).
+- Project: https://github.com/rastikerdar/vazirmatn
+- Copyright 2015 The Vazirmatn Project Authors
+- License: SIL Open Font License 1.1, full text in `package/contents/fonts/OFL-Vazirmatn.txt`
+- File: `Vazirmatn-Variable.ttf`, the unmodified `Vazirmatn[wght].ttf` from Fedora's
+  `vazirmatn-vf-fonts` package.
 
 ## Thmanyah font
 
-Not bundled or redistributed. Users may install it themselves from
-https://font.thmanyah.com/ (for example with
-`scripts/install-thmanyah-font.sh`); when a locally installed `thmanyah sans`
-is present, the widget uses it automatically for Arabic text. The Thmanyah
-Font License permits personal and commercial use but prohibits redistributing
-or making the font files available for extraction.
+Not bundled or redistributed. A locally installed copy can be selected in
+Appearance like any other font. Its license prohibits redistributing the files
+or making them available for extraction.
+
+## Icons
+
+The prayer glyphs, ornaments and app icon are original to this project
+(GPL-3.0-or-later). Versions up to 0.5.0 used Islamicons (MIT).
 
 ## KDE / Qt
 

@@ -15,9 +15,10 @@ Text {
     font.family: tokens ? tokens.fontFamily : ""
     font.pixelSize: tokens ? tokens.fontPx(props.size || "m") : 16
     font.weight: Font.Medium
-    font.features: ({ "tnum": 1 })
+    // Fixed-width digits keep the panel steady but look loose at headline size.
+    font.features: ({ "tnum": tokens && tokens.isDisplaySize(props.size || "m") ? 0 : 1 })
     color: tokens ? tokens.colorFor(props.emphasis || "primary") : "black"
-    horizontalAlignment: l10n && l10n.isRtl ? Text.AlignRight : Text.AlignLeft
+    horizontalAlignment: Text.AlignLeft // mirrored for RTL by the surface
     textFormat: Text.PlainText
     wrapMode: Text.NoWrap
 }

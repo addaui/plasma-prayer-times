@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "code/ElementRegistry.js" as Registry
 
 // One section = a row or column of elements, aligned inside the surface width.
 Item {
@@ -53,9 +54,27 @@ Item {
         return availableWidth >= Math.round(320 * tokens.scale) ? "row" : "column";
     }
 
+    // Rows made only of text share a baseline; rows with icons center on them.
+    readonly property bool textOnly: {
+        for (var i = 0; i < itemsList.length; i++) {
+            if (!Registry.isText(itemsList[i].type)) {
+                return false;
+            }
+        }
+        return itemsList.length > 1;
+    }
+
+    function placementFor(index) {
+        var item = itemsList[index];
+        if (!stretch || !isRow || itemsList.length < 2 || !item || !Registry.isText(item.type)) {
+            return "fill";
+        }
+        return index === 0 ? "start" : index === itemsList.length - 1 ? "end" : "center";
+    }
+
     function childAlignment(directionName) {
         if (directionName === "row") {
-            return Qt.AlignVCenter;
+            return textOnly ? Qt.AlignBaseline : Qt.AlignVCenter;
         }
         if (align === "end") {
             return Qt.AlignRight;
@@ -84,6 +103,8 @@ Item {
                 model: root.itemsList
                 ElementHost {
                     required property var modelData
+                    required property int index
+                    placement: root.placementFor(index)
                     element: modelData
                     prayerState: root.prayerState
                     tokens: root.tokens

@@ -36,8 +36,22 @@ Item {
     readonly property bool highlightNext: props.highlightNext !== false
     readonly property real fontSize: tokens ? tokens.fontPx(props.size || "s") : 13
     readonly property real cellIconSize: Math.max(18, Math.round(fontSize * 1.35))
-    readonly property real textLineHeight: isRtl ? 1.25 : 1.15
-    readonly property bool isRtl: l10n ? l10n.isRtl : false
+    // Rows bleed past the content edge so their text lines up with the header.
+    readonly property real rowInset: tokens ? tokens.gap("m") : 8
+
+    // Fonts rarely center their letters in the line box. Nudge the text so its
+    // capital height, not its box, is centered on the icon beside it.
+    readonly property real opticalShift: Math.round((capSample.tightBoundingRect.height - (boxMetrics.ascent - boxMetrics.descent)) / 2)
+    FontMetrics {
+        id: boxMetrics
+        font.family: root.tokens ? root.tokens.fontFamily : ""
+        font.pixelSize: root.fontSize
+    }
+    TextMetrics {
+        id: capSample
+        font: boxMetrics.font
+        text: "H"
+    }
 
     readonly property var entries: {
         if (!prayerState || !prayerState.isValid || !prayerState.timeline) {
@@ -85,6 +99,7 @@ Item {
 
                 Text {
                     visible: root.showName
+                    Layout.topMargin: root.opticalShift * 2
                     text: root.l10n ? root.l10n.prayer(modelData.id, {
                         isJumuah: root.prayerState.isFriday && modelData.id === "dhuhr"
                     }) : ""
@@ -92,22 +107,19 @@ Item {
                     font.pixelSize: root.fontSize
                     font.weight: parent.isNext ? Font.DemiBold : Font.Normal
                     color: parent.baseColor
-                    lineHeight: root.textLineHeight
-                    lineHeightMode: Text.ProportionalHeight
                     textFormat: Text.PlainText
                     wrapMode: Text.NoWrap
                 }
 
                 Text {
                     visible: root.showTime
-                    text: root.l10n ? root.l10n.time(modelData.time) : ""
+                    Layout.topMargin: root.opticalShift * 2
+                    text: root.l10n ? root.l10n.clock(modelData.time) : ""
                     font.family: root.tokens ? root.tokens.fontFamily : ""
                     font.pixelSize: root.fontSize
                     font.weight: parent.isNext ? Font.DemiBold : Font.Normal
                     font.features: ({ "tnum": 1 })
                     color: parent.baseColor
-                    lineHeight: root.textLineHeight
-                    lineHeightMode: Text.ProportionalHeight
                     textFormat: Text.PlainText
                     wrapMode: Text.NoWrap
                 }
@@ -120,73 +132,73 @@ Item {
         id: verticalColumn
         visible: !root.horizontal
         width: root.width
-        spacing: root.tokens ? root.tokens.gap("xs") : 2
+        spacing: 0
 
         Repeater {
             model: root.entries
-            delegate: RowLayout {
+            delegate: Item {
+                id: row
                 required property var modelData
                 readonly property bool isNext: root.highlightNext && modelData.isNext
-                readonly property color baseColor: modelData.isSunrise ? root.tokens.mutedColor : (isNext ? root.tokens.accentColor : root.tokens.textColor)
+                readonly property color baseColor: modelData.isSunrise ? root.tokens.mutedColor : root.tokens.textColor
                 Layout.fillWidth: true
-                spacing: root.tokens ? root.tokens.gap("s") : 4
+                implicitWidth: rowLayout.implicitWidth
+                implicitHeight: Math.round(root.fontSize * 1.85)
 
                 Rectangle {
-                    visible: parent.isNext
-                    Layout.preferredWidth: Math.max(4, Math.round((root.tokens ? root.tokens.scale : 1) * 5))
-                    Layout.preferredHeight: Layout.preferredWidth
-                    Layout.alignment: Qt.AlignVCenter
-                    radius: width / 2
-                    color: root.tokens ? root.tokens.accentColor : "#0F6B4F"
+                    visible: row.isNext
+                    anchors.fill: parent
+                    anchors.leftMargin: -root.rowInset
+                    anchors.rightMargin: -root.rowInset
+                    radius: Math.round(height * 0.28)
+                    color: root.tokens ? root.tokens.highlightFill : "transparent"
                 }
 
-                Kirigami.Icon {
-                    visible: root.showIcon
-                    Layout.preferredWidth: root.cellIconSize
-                    Layout.preferredHeight: root.cellIconSize
-                    Layout.alignment: Qt.AlignVCenter
-                    source: Qt.resolvedUrl("../../icons/prayer-" + modelData.id + ".svg")
-                    isMask: true
-                    color: parent.baseColor
-                }
+                RowLayout {
+                    id: rowLayout
+                    anchors.fill: parent
+                    spacing: root.tokens ? root.tokens.gap("m") : 8
 
-                Text {
-                    visible: root.showName
-                    text: root.l10n ? root.l10n.prayer(modelData.id, {
-                        isJumuah: root.prayerState.isFriday && modelData.id === "dhuhr"
-                    }) : ""
-                    font.family: root.tokens ? root.tokens.fontFamily : ""
-                    font.pixelSize: root.fontSize
-                    font.weight: parent.isNext ? Font.DemiBold : Font.Normal
-                    color: parent.baseColor
-                    lineHeight: root.textLineHeight
-                    lineHeightMode: Text.ProportionalHeight
-                    textFormat: Text.PlainText
-                    wrapMode: Text.NoWrap
-                }
+                    Kirigami.Icon {
+                        visible: root.showIcon
+                        Layout.preferredWidth: root.cellIconSize
+                        Layout.preferredHeight: root.cellIconSize
+                        Layout.alignment: Qt.AlignVCenter
+                        source: Qt.resolvedUrl("../../icons/prayer-" + row.modelData.id + ".svg")
+                        isMask: true
+                        color: row.isNext ? root.tokens.accentColor : root.tokens.mutedColor
+                    }
 
-                Item {
-                    visible: root.showName && root.showTime
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 1
-                }
+                    Text {
+                        visible: root.showName
+                        Layout.fillWidth: true
+                        Layout.topMargin: root.opticalShift * 2
+                        text: root.l10n ? root.l10n.prayer(row.modelData.id, {
+                            isJumuah: root.prayerState.isFriday && row.modelData.id === "dhuhr"
+                        }) : ""
+                        font.family: root.tokens ? root.tokens.fontFamily : ""
+                        font.pixelSize: root.fontSize
+                        font.weight: row.isNext ? Font.Bold : Font.Normal
+                        color: row.baseColor
+                        horizontalAlignment: Text.AlignLeft // mirrored for RTL
+                        elide: Text.ElideRight
+                        textFormat: Text.PlainText
+                    }
 
-                Text {
-                    visible: root.showTime
-                    Layout.fillWidth: !root.showName
-                    text: root.l10n ? root.l10n.time(modelData.time) : ""
-                    font.family: root.tokens ? root.tokens.fontFamily : ""
-                    font.pixelSize: root.fontSize
-                    font.weight: parent.isNext ? Font.DemiBold : Font.Normal
-                    font.features: ({ "tnum": 1 })
-                    color: parent.baseColor
-                    horizontalAlignment: !root.showName
-                        ? (root.isRtl ? Text.AlignRight : Text.AlignLeft)
-                        : (root.isRtl ? Text.AlignLeft : Text.AlignRight)
-                    lineHeight: root.textLineHeight
-                    lineHeightMode: Text.ProportionalHeight
-                    textFormat: Text.PlainText
-                    wrapMode: Text.NoWrap
+                    Text {
+                        visible: root.showTime
+                        Layout.fillWidth: !root.showName
+                        horizontalAlignment: Text.AlignLeft // mirrored for RTL
+                        Layout.topMargin: root.opticalShift * 2
+                        text: root.l10n ? root.l10n.clock(row.modelData.time) : ""
+                        font.family: root.tokens ? root.tokens.fontFamily : ""
+                        font.pixelSize: root.fontSize
+                        font.weight: row.isNext ? Font.Bold : Font.Normal
+                        font.features: ({ "tnum": 1 })
+                        color: row.baseColor
+                        textFormat: Text.PlainText
+                        wrapMode: Text.NoWrap
+                    }
                 }
             }
         }

@@ -55,7 +55,6 @@ Item {
         return path.charAt(0) === "/" ? "file://" + path : path;
     }
     readonly property bool useThemeGradient: drawBackground && tokens && tokens.custom && tokens.backgroundMode === "theme"
-    readonly property bool showWatermark: useThemeGradient && !statusMode
     readonly property bool isRtl: l10n ? l10n.isRtl : false
     readonly property real pad: tokens ? tokens.cardPadding : 18
     readonly property real uiScale: tokens ? tokens.scale : 1
@@ -67,7 +66,8 @@ Item {
 
     Layout.minimumWidth: minWidth
     Layout.preferredWidth: Math.max(minWidth, naturalWidth)
-    Layout.minimumHeight: minHeight
+    // Never let a saved popup size cut off the last rows.
+    Layout.minimumHeight: Math.max(minHeight, naturalHeight)
     Layout.preferredHeight: Math.max(minHeight, naturalHeight)
     implicitWidth: Layout.preferredWidth
     implicitHeight: Layout.preferredHeight
@@ -84,10 +84,11 @@ Item {
         color: fullRoot.tokens ? fullRoot.tokens.cardColor : "transparent"
         border.width: fullRoot.tokens && (fullRoot.preview || fullRoot.tokens.custom) ? 1 : 0
         border.color: fullRoot.tokens ? fullRoot.tokens.borderColor : "transparent"
-        clip: true
 
         Rectangle {
             anchors.fill: parent
+            anchors.margins: parent.border.width
+            radius: Math.max(0, parent.radius - parent.border.width)
             visible: fullRoot.useThemeGradient
             gradient: Gradient {
                 GradientStop { position: 0.0; color: fullRoot.tokens ? fullRoot.tokens.gradientTopColor : "white" }
@@ -95,35 +96,22 @@ Item {
             }
         }
 
-        Image {
+        // ShadowedImage because clip does not follow rounded corners.
+        Kirigami.ShadowedImage {
             anchors.fill: parent
             visible: fullRoot.useImageBackground
+            radius: parent.radius
+            color: "transparent"
             source: fullRoot.useImageBackground ? fullRoot.resolvedBackgroundImage : ""
             fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            cache: true
-            smooth: true
         }
 
         Rectangle {
             anchors.fill: parent
             visible: fullRoot.useImageBackground
+            radius: parent.radius
             color: fullRoot.tokens ? fullRoot.tokens.scrimColor : "black"
             opacity: fullRoot.tokens ? fullRoot.tokens.backgroundDim : 0.45
-        }
-
-        Kirigami.Icon {
-            visible: fullRoot.showWatermark
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.rightMargin: -Math.round(width * 0.05)
-            anchors.bottomMargin: -Math.round(height * 0.10)
-            width: Math.round((fullRoot.tokens ? fullRoot.tokens.gap("xl") : 18) * 16)
-            height: width
-            source: Qt.resolvedUrl("../icons/prayer-times-mihrab.svg")
-            isMask: true
-            color: fullRoot.tokens ? fullRoot.tokens.ornamentColor : "#0F6B4F"
-            opacity: 0.055
         }
     }
 
@@ -162,7 +150,7 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: Math.round(40 * fullRoot.uiScale)
             Layout.preferredHeight: Layout.preferredWidth
-            source: Qt.resolvedUrl("../icons/" + (fullRoot.invalid ? "ornament-arch.svg" : "prayer-times.svg"))
+            source: Qt.resolvedUrl("../icons/" + "ornament-arch.svg")
             isMask: true
             color: fullRoot.invalid
                 ? (fullRoot.tokens ? fullRoot.tokens.mutedColor : "#666666")

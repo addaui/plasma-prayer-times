@@ -227,11 +227,11 @@ test("conditional props are hidden when they have no effect for the variant", ()
     assert.equal(Registry.propConditionMet({ key: "x", in: ["a"] }, { x: "b" }), false);
 });
 
-test("bundled icons and applet metadata use the Islamicons (MIT) assets", () => {
+test("bundled icons and applet metadata are complete", () => {
     const iconDir = resolve(root, "package/contents/icons");
     const maskFiles = [
         "prayer-fajr.svg", "prayer-sunrise.svg", "prayer-dhuhr.svg", "prayer-asr.svg",
-        "prayer-maghrib.svg", "prayer-isha.svg", "prayer-times.svg",
+        "prayer-maghrib.svg", "prayer-isha.svg",
         "ornament-star.svg", "ornament-arch.svg", "ornament-crescent.svg",
     ];
     for (const name of maskFiles) {
@@ -245,14 +245,12 @@ test("bundled icons and applet metadata use the Islamicons (MIT) assets", () => 
     const appSvg = readFileSync(resolve(iconDir, "app.svg"), "utf8");
     assert.match(appSvg, /^<svg/);
     assert.ok(appSvg.includes('width="64"') && appSvg.includes('height="64"'));
-    const license = readFileSync(resolve(iconDir, "LICENSE-islamicons.txt"), "utf8");
-    assert.ok(license.includes("MIT License") && license.includes("Nureddin Haji"));
     const metadata = JSON.parse(readFileSync(resolve(root, "package/metadata.json"), "utf8"));
     assert.equal(metadata.KPlugin.Icon, "/icons/app.svg");
     assert.ok(existsSync(resolve(root, "package/contents", metadata.KPlugin.Icon.replace(/^\//, ""))));
     // No Thmanyah font files may be bundled in the package.
     const fontDir = resolve(root, "package/contents/fonts");
-    for (const name of ["IBMPlexSansArabic-Regular.ttf", "IBMPlexSansArabic-Medium.ttf", "IBMPlexSansArabic-SemiBold.ttf", "IBMPlexSansArabic-Bold.ttf", "OFL.txt"]) {
+    for (const name of ["ReemKufi-Variable.ttf", "OFL-ReemKufi.txt", "Vazirmatn-Variable.ttf", "OFL-Vazirmatn.txt"]) {
         assert.ok(existsSync(resolve(fontDir, name)), name);
     }
 });

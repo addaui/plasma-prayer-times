@@ -123,6 +123,7 @@ var strings = {
     "opt.countMinutes": "Total minutes · 83 minutes",
     "opt.line": "Line",
     "opt.ring": "Ring",
+    "opt.arc": "Sun path",
     "opt.auto": "Auto",
     "opt.horizontal": "Horizontal",
     "opt.vertical": "Vertical",

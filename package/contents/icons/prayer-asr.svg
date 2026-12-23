@@ -1,25 +1,4 @@
-<svg
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="#000000"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <path d="M2 19.5h20"/>
-  <circle cx="16.504" cy="9.747" r="2" fill="#000000"/>
-  <path d="M20.804 9.747L21.904 9.747"/>
-  <path d="M19.545 6.707L20.323 5.929"/>
-  <path d="M16.504 5.447L16.504 4.347"/>
-  <path d="M13.464 6.707L12.686 5.929"/>
-  <path d="M12.204 9.747L11.104 9.747"/>
-  <path d="M13.464 12.788L12.686 13.566"/>
-  <path d="M16.504 14.047L16.504 15.147"/>
-  <path d="M19.545 12.788L20.323 13.566"/>
-  <path d="M4.013 15.567h.01"/>
-  <path d="M5.489 12.108h.01"/>
-  <path d="M7.75 9.541h.01"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="#000000">
+  <circle cx="15.4" cy="9" r="5"/>
+  <rect x="2" y="17.6" width="20" height="2.4" rx="1.2"/>
 </svg>
