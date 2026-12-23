@@ -1,0 +1,21 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "addaui"
+            }
+        ],
+        "Category": "Date and Time",
+        "Description": "Offline prayer times with a customizable layout, themes, fonts, and languages",
+        "Description[ar]": "مواقيت الصلاة دون اتصال مع تخطيط وألوان وخطوط ولغات قابلة للتخصيص",
+        "EnabledByDefault": true,
+        "Icon": "/icons/app.svg",
+        "Id": "org.addaui.prayertimes",
+        "License": "GPL-3.0+",
+        "Name": "Prayer Times",
+        "Name[ar]": "مواقيت الصلاة",
+        "Version": "0.5.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

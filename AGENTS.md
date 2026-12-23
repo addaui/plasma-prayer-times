@@ -1,0 +1,88 @@
+# AGENTS.md — Prayer Times Plasma widget
+
+Offline prayer-times widget for **KDE Plasma 6** (`org.addaui.prayertimes`), currently **v0.5.0**, installed for the current user. It is a pure QML + JavaScript KPackage: `package/` is the installable widget, `README.md` describes user-facing behavior, and `docs/DEVELOPMENT.md` is the deep engineering guide.
+
+## Read the right reference before changing code
+
+- Changing the engine, Hijri data, notifications, layout model, element registry, translations, theme tokens, settings pages, build/install flow → read **[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)** first.
+- Product intent and original decisions → [`docs/superpowers/specs/2026-12-23-prayer-times-widget-design.md`](docs/superpowers/specs/2026-12-23-prayer-times-widget-design.md).
+- UI/UX findings, priorities, and deferred work → [`docs/reviews/2026-12-23-ui-ux-review.md`](docs/reviews/2026-12-23-ui-ux-review.md).
+- Sources on Adhan.js, Union, Thmanyah licence, icon alternatives → [`docs/research/2026-12-23-prayer-times-widget-research.md`](docs/research/2026-12-23-prayer-times-widget-research.md).
+- Current behavior is defined by `package/` and `tests/`; the plan/design/review docs describe history and intent, not everything that is already built.
+
+## Work in this environment
+
+Fedora 45, KDE Plasma 6.8.4, Qt 6.12.1, Wayland. Qt tools live in `/usr/lib64/qt6/bin` and are **not on `PATH`**: `qml`, `qmltestrunner`, `qmllint`. `plasmawindowed` and `kpackagetool6` are on `PATH`; `plasmoidviewer` is not installed. This folder is **not a git repository**.
+
+```bash
+# Node unit tests (38)
+node --test tests/*.test.mjs
+
+# QML tests (21)
+for t in tst_engine tst_layout_page tst_notification tst_general_page; do
+  QT_QPA_PLATFORM=offscreen /usr/lib64/qt6/bin/qmltestrunner -input tests/qml/$t.qml
+done
+
+# Install / upgrade the widget for the current user
+./scripts/install.sh
+
+# Preview the applet in a window
+plasmawindowed org.addaui.prayertimes
+
+# Read QML errors (plasmawindowed prints nothing to stdout)
+journalctl --user --since '30 sec ago' --no-pager | grep -iE 'plasmawindowed\[.*(qml|error|TypeError|ReferenceError|Binding loop|Unable)'
+
+# Screenshot the active window, then open the PNG with the read tool
+timeout 10 spectacle -b -n -a -o /tmp/opencode/shot.png
+
+# Build a .plasmoid archive in dist/
+./scripts/package.sh
+
+# Refresh the applet list if the Add Widgets chooser looks stale
+kbuildsycoca6 --noincremental
+```
+
+Settings pages are standalone QML files and can be smoke-tested directly (they deliberately contain no `i18n()` calls):
+
+```bash
+/usr/lib64/qt6/bin/qml package/contents/ui/config/configGeneral.qml
+/usr/lib64/qt6/bin/qml package/contents/ui/config/configLayout.qml
+/usr/lib64/qt6/bin/qml package/contents/ui/config/configAppearance.qml
+```
+
+Standalone/offscreen runs may print `ComboBox: Binding loop detected for property "implicitWidth"` or `OverlaySheet: Binding loop detected` warnings. Those come from running KCM pages away from a real Plasma config dialog and have been benign; treat any `ReferenceError`, `TypeError`, or missing-property error as real.
+
+`plasmawindowed` uses a fixed window size, so a screenshot can show blank space below the applet content. That is the harness, not the widget layout.
+
+## Finish every change
+
+1. Run all Node and QML tests above; every test must pass.
+2. Upgrade the installed package (`./scripts/install.sh`) and run `plasmawindowed org.addaui.prayertimes`; check the journal for QML errors.
+3. Look at every affected UI state in a screenshot (read the image). Engine tests do not catch layout breakage.
+4. For user-facing changes: bump `KPlugin.Version` in `package/metadata.json`, update the version/what-works section in `README.md`, rebuild with `./scripts/package.sh`, and run `kbuildsycoca6 --noincremental`.
+5. Report exactly what was verified and what was not. If a step was skipped, say so.
+
+## Project rules
+
+- **Offline only.** No network calls at runtime, no accounts, no APIs. Prayer times are calculated locally; location comes from the offline city presets or custom coordinates, using the device's local time zone.
+- **Thmanyah is local-only and never bundled.** Its licence forbids redistributing, hosting, or making the files extractable, and a `.plasmoid` is a plain zip. Thmanyah Sans is installed for the current user in `~/.local/share/fonts/thmanyah/` (from files already on this PC) and is auto-selected for Arabic when fontconfig exposes `thmanyah sans`. `scripts/install-thmanyah-font.sh [dir]` installs user-provided official files locally. Never add Thmanyah files to `package/`, the repo, or `dist/`.
+- **Mizan is a paid font**, not MIT: TPTQ Arabic, licence Paid. Do not fetch it from unofficial mirrors. Free fonts listed by AllArabicFonts include Readex Pro, Amiri, Parastoo, Mada, and Rubik.
+- **Icons:** prayer/ritual glyphs come from **Islamicons (MIT)**; keep attribution in `THIRD_PARTY_NOTICES.md` and `package/contents/icons/LICENSE-islamicons.txt`. UI actions use Breeze icons. The popup header uses the custom app badge (`app.svg`); the background watermark is `prayer-times-mihrab.svg`.
+- **Do not touch the user's panel config or the older unrelated “Salaat Prayer Times” widget.** `scripts/install.sh` only installs/upgrades this package; the user adds or removes the widget.
+- **Stay Plasma 6.0+ compatible.** `X-Plasma-API-Minimum-Version` is `6.0`; avoid hard dependencies on APIs newer than Qt 6.6 without a runtime guard. Never import Union; use standard Plasma/Kirigami components and semantic tokens so Union styling is inherited automatically.
+- **Settings chrome is English for now.** Widget content and the customizer preview use `L10n`; config pages use plain English strings so they can run standalone. Keep `config.qml`'s `i18n()` (real KCM context supplies it). Localizing settings chrome is open work.
+- **Keep edits scoped.** Preserve the user's existing settings schema keys and layout JSON compatibility; add migrations/defaults rather than renaming existing keys or element types.
+
+## Code map (details in `docs/DEVELOPMENT.md`)
+
+| Area | Files |
+|---|---|
+| Applet entry / state wiring | `package/contents/ui/main.qml`, `CompactRepresentation.qml`, `FullRepresentation.qml` |
+| Rendering pipeline | `SurfaceView.qml` → `SectionView.qml` → `ElementHost.qml` → `elements/*.qml` |
+| Themes / fonts | `ThemeTokens.qml`, `FontBundle.qml`, `code/ThemePresets.js` |
+| Pure logic | `code/PrayerEngine.js`, `Hijri.js`, `HijriData.js`, `L10n*.js`, `LayoutModel.js`, `Presets.js`, `ElementRegistry.js`, `Notifications.js`, `CityPresets.js`, `PreviewState.js` |
+| Adhan wrapper | `code/Adhan.js` (generated by `scripts/vendor-adhan.mjs` from `vendor/adhan.umd.min.js`) |
+| Settings pages | `ui/config/configGeneral.qml`, `configLayout.qml`, `configAppearance.qml` |
+| Schema / package | `contents/config/main.xml`, `config.qml`, `metadata.json` |
+| Assets | `contents/icons/*` (Islamicons + custom `app.svg`), `contents/fonts/*` (IBM Plex Sans Arabic + OFL) |
+| Verification | `tests/*.test.mjs`, `tests/qml/tst_*.qml`, visual harnesses `tests/qml/{VisualHarness,GalleryHarness,StatusHarness}.qml` |

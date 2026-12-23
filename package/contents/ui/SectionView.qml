@@ -1,0 +1,126 @@
+import QtQuick
+import QtQuick.Layouts
+
+// One section = a row or column of elements, aligned inside the surface width.
+Item {
+    id: root
+
+    property var section: ({ "direction": "row", "align": "center", "gap": "s", "items": [] })
+    property string surface: "full"
+    property var prayerState: ({})
+    property QtObject tokens
+    property var l10n
+    property bool compact: false
+    property real availableWidth: 0
+    property bool tightOverride: false
+
+    readonly property var itemsList: section && section.items ? section.items : []
+    readonly property string align: section && section.align ? section.align : "center"
+    readonly property string direction: resolveDirection()
+    readonly property bool isRow: direction === "row"
+    readonly property bool stretch: align === "stretch"
+    readonly property bool isEmpty: itemsList.length === 0
+    readonly property bool tight: {
+        if (tightOverride) {
+            return true;
+        }
+        if (compact && surface === "panelVertical") {
+            return availableWidth > 0 && availableWidth < Math.round(68 * tokens.scale);
+        }
+        if (!compact) {
+            return availableWidth > 0 && availableWidth < Math.round(280 * tokens.scale);
+        }
+        return false;
+    }
+
+    visible: !isEmpty
+    implicitWidth: loader.item ? loader.item.implicitWidth : 0
+    implicitHeight: loader.item ? loader.item.implicitHeight : 0
+    Layout.fillWidth: true
+    Layout.preferredHeight: implicitHeight
+
+    function resolveDirection() {
+        var dir = section && section.direction ? section.direction : "row";
+        if (dir === "row" || dir === "column") {
+            return dir;
+        }
+        if (surface === "panelHorizontal") {
+            return "row";
+        }
+        if (surface === "panelVertical") {
+            return "column";
+        }
+        return availableWidth >= Math.round(320 * tokens.scale) ? "row" : "column";
+    }
+
+    function childAlignment(directionName) {
+        if (directionName === "row") {
+            return Qt.AlignVCenter;
+        }
+        if (align === "end") {
+            return Qt.AlignRight;
+        }
+        if (align === "center") {
+            return Qt.AlignHCenter;
+        }
+        return Qt.AlignLeft;
+    }
+
+    Loader {
+        id: loader
+        sourceComponent: root.isRow ? rowComponent : columnComponent
+        anchors.verticalCenter: root.isRow ? parent.verticalCenter : undefined
+        anchors.top: root.isRow ? undefined : parent.top
+        anchors.left: (root.align === "start" || root.align === "stretch") ? parent.left : undefined
+        anchors.right: (root.align === "end" || root.align === "stretch") ? parent.right : undefined
+        anchors.horizontalCenter: root.align === "center" ? parent.horizontalCenter : undefined
+    }
+
+    Component {
+        id: rowComponent
+        RowLayout {
+            spacing: root.tokens.gap(root.section.gap)
+            Repeater {
+                model: root.itemsList
+                ElementHost {
+                    required property var modelData
+                    element: modelData
+                    prayerState: root.prayerState
+                    tokens: root.tokens
+                    l10n: root.l10n
+                    tight: root.tight
+                    fillWidth: root.stretch
+                    direction: "row"
+                    align: root.align
+                    surface: root.surface
+                    availableWidth: root.availableWidth
+                    Layout.alignment: root.childAlignment("row")
+                }
+            }
+        }
+    }
+
+    Component {
+        id: columnComponent
+        ColumnLayout {
+            spacing: root.tokens.gap(root.section.gap)
+            Repeater {
+                model: root.itemsList
+                ElementHost {
+                    required property var modelData
+                    element: modelData
+                    prayerState: root.prayerState
+                    tokens: root.tokens
+                    l10n: root.l10n
+                    tight: root.tight
+                    fillWidth: root.stretch
+                    direction: "column"
+                    align: root.align
+                    surface: root.surface
+                    availableWidth: root.availableWidth
+                    Layout.alignment: root.childAlignment("column")
+                }
+            }
+        }
+    }
+}
