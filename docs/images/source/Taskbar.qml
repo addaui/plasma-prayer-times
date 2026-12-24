@@ -20,7 +20,7 @@ Page {
         Shot { strip: true; zoom: 1.9; theme: "ufuq"; hour: 5; minute: 50; lang: "en" }
         Shot { strip: true; zoom: 1.9; theme: "layl"; hour: 13; minute: 20; lang: "ar"; layout: page.twoLines; art: false }
         Shot { strip: true; zoom: 1.9; theme: "sahar"; hour: 14; minute: 10; lang: "tr" }
-        Shot { strip: true; zoom: 1.9; theme: "fajr"; hour: 11; minute: 0; lang: "zh" }
+        Shot { strip: true; zoom: 1.9; theme: "sadu"; hour: 11; minute: 0; lang: "zh" }
         Shot { strip: true; zoom: 1.9; theme: "khatt"; hour: 16; minute: 50; lang: "ar" }
         Shot { strip: true; zoom: 1.9; theme: "zellij"; hour: 18; minute: 20; lang: "id" }
     }

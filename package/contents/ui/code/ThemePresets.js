@@ -105,12 +105,27 @@ var PRESETS = [
         onAccent: "#2B0F1E",
         track: "#3A3145",
         ornamentColor: "#FF9E6B"
+    },
+    {
+        id: "sadu",
+        name: "Sadu",
+        nameAr: "سدو",
+        scene: "sadu",
+        card: "#6E171C",
+        gradientTop: "#7A1B20",
+        gradientBottom: "#5E1318",
+        text: "#FBF0DC",
+        muted: "#DDB5A0",
+        accent: "#F4B04A",
+        onAccent: "#2A0F0C",
+        track: "#8F3A3A",
+        ornamentColor: "#F4B04A"
     }
 ];
 
 // Picker order: light themes, then dark. A theme with a `scene` brings its own
 // popup design (Scene*.qml).
-var OFFERED = ["sahar", "fajr", "layl", "ufuq", "khatt", "zellij"];
+var OFFERED = ["sahar", "fajr", "layl", "ufuq", "khatt", "zellij", "sadu"];
 
 // Themes that were replaced; a saved id keeps working.
 var ALIASES = { rawshan: "ufuq" };

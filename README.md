@@ -21,14 +21,14 @@
 
 <p align="center">
   <a href="#install">Install</a> &nbsp;&nbsp;
-  <a href="#six-themes">Themes</a> &nbsp;&nbsp;
+  <a href="#seven-themes">Themes</a> &nbsp;&nbsp;
   <a href="#make-it-yours">Make it yours</a> &nbsp;&nbsp;
   <a href="#questions">Questions</a> &nbsp;&nbsp;
   <a href="#build-and-contribute">Contribute</a>
 </p>
 
 <p align="center">
-  <img src="docs/images/hero.png" alt="Prayer Times for KDE Plasma 6: a sunset popup counting down to Maghrib, beside tiles for ten languages, offline use, six themes, the layout editor, the athan and duas">
+  <img src="docs/images/hero.png" alt="Prayer Times for KDE Plasma 6: a sunset popup counting down to Maghrib, beside tiles for ten languages, offline use, seven themes, the layout editor, the athan and duas">
 </p>
 
 You look at your desktop all day. It should be able to tell you when Asr is without opening a browser, asking for your location or showing you an ad.
@@ -46,15 +46,16 @@ So this widget does the math on your own computer. It never connects to the inte
 
 This is the real widget, only faster.
 
-## Six themes
+## Seven themes
 
 These are not color swaps. Each theme has its own popup, drawn from scratch, and each one shows the passing of time in its own way.
 
-![The six themes: Ufuq, Layl, Khatt, Sahar, Fajr and Zellij](docs/images/themes.png)
+![The seven themes: Ufuq, Layl, Khatt, Sadu, Sahar, Fajr and Zellij](docs/images/themes.png)
 
 - **Ufuq**: a landscape under the real sky of this very minute. The moon follows its Hijri phase, and in Ramadan the lanterns come out.
 - **Layl**: your whole day on a 24-hour dial, under the stars.
 - **Khatt**: the prayer's name in huge Kufic letters that fill as you wait.
+- **Sadu**: a strip of Al-Sadu, the traditional Bedouin weaving of Saudi Arabia and Kuwait. It is woven while you wait and finished when the prayer begins, with its own figure for each prayer.
 - **Sahar**: a clay wall with triangular windows that light up as the prayers pass.
 - **Fajr**: soft dawn colors, different for every prayer.
 - **Zellij**: a tile for each prayer, and a rosette that fills petal by petal.

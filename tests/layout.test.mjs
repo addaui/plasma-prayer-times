@@ -257,7 +257,7 @@ test("bundled icons and applet metadata are complete", () => {
 
 test("theme presets have accessible token contrasts", () => {
     const list = ThemePresets.list();
-    assert.deepEqual(list.map(t => t.id), ["sahar", "fajr", "layl", "ufuq", "khatt", "zellij"]);
+    assert.deepEqual(list.map(t => t.id), ["sahar", "fajr", "layl", "ufuq", "khatt", "zellij", "sadu"]);
     assert.equal(ThemePresets.get("rawshan").id, "ufuq", "a replaced theme still resolves for saved settings");
     assert.equal(ThemePresets.get("nur").id, "nur", "a retired theme still resolves for saved settings");
     const luminance = hex => {
@@ -284,6 +284,31 @@ test("theme presets have accessible token contrasts", () => {
     }
     assert.equal(ThemePresets.get("nope").id, "sahar");
     assert.equal(ThemePresets.DEFAULT_ID, "sahar");
+});
+
+test("Sadu cloth is symmetric, with its own figure for each prayer", () => {
+    const Sadu = loadQmlJs(resolve(root, "package/contents/ui/code/Sadu.js"));
+    const seen = new Set();
+    for (const id of ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"]) {
+        const rows = [];
+        for (let row = 0; row < Sadu.ROWS; row++) {
+            let line = "";
+            for (let column = 0; column < Sadu.REPEAT; column++) {
+                const stitch = Sadu.stitch(id, row, column);
+                assert.ok(Sadu.COLORS[stitch], `${id} ${row},${column}`);
+                assert.equal(Sadu.stitch(id, row, column - Sadu.REPEAT * 3), stitch, "repeats in both directions");
+                if (row !== 1 && row !== Sadu.ROWS - 2) { // the dashes are two stitches wide
+                    assert.equal(Sadu.stitch(id, row, Sadu.REPEAT - column), stitch, "same on the left and right");
+                }
+                line += stitch;
+            }
+            assert.ok(Sadu.COLORS[Sadu.thread(row)]);
+            rows.push(line);
+        }
+        assert.deepEqual(rows, [...rows].reverse(), "same above and below");
+        seen.add(rows.join());
+    }
+    assert.equal(seen.size, 6);
 });
 
 test("preview state is valid and built from live prayer data", () => {

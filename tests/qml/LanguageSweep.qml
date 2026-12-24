@@ -93,7 +93,7 @@ Window {
             var add = function (kind, name, theme, thick, props) {
                 out.push({ name: name, size: thick + "x" + scale, when: when, kind: kind, theme: theme, scale: scale, state: states[when], props: props });
             };
-            ["sahar", "fajr", "layl", "ufuq", "khatt", "zellij"].forEach(function (theme) {
+            ["sahar", "fajr", "layl", "ufuq", "khatt", "zellij", "sadu"].forEach(function (theme) {
                 add(popupComponent, "popup " + theme, theme, size[2], { width: size[2] * scale, layout: full.nextPrayer });
             });
             for (var name in full) {

@@ -37,6 +37,17 @@ Item {
     }
     Loader {
         anchors.fill: parent
+        anchors.margins: Math.round(parent.height * 0.08)
+        active: root.valid && root.art === "weave"
+        sourceComponent: WeaveCanvas {
+            bare: true
+            isRtl: root.isRtl
+            shownId: root.valid ? root.prayerState.next.id : ""
+            progress: root.valid ? root.prayerState.progress : 0
+        }
+    }
+    Loader {
+        anchors.fill: parent
         active: root.valid && (root.art === "moon" || root.art === "horizon")
         sourceComponent: Canvas {
             id: canvas

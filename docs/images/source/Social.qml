@@ -57,7 +57,7 @@ Page {
         Shot { id: popup; theme: "ufuq"; hour: 17; minute: 12; zoom: 0.96; x: parent.width - width - 32; anchors.verticalCenter: parent.verticalCenter }
     }
 
-    // ---- Six themes ----
+    // ---- Seven themes ----
     Tile {
         x: page.gridX
         y: page.edge
@@ -66,10 +66,10 @@ Page {
         radius: 30
         from: "#2A2A33"
         to: "#0F0F15"
-        Head { x: 30; y: 24; text: "Six themes"; color: "white" }
+        Head { x: 30; y: 24; text: "Seven themes"; color: "white" }
         Repeater {
             model: [
-                { theme: "fajr", at: -112, zoom: 0.68, y: 112, h: 13, m: 1, lang: "en" },
+                { theme: "sadu", at: -112, zoom: 0.68, y: 112, h: 14, m: 10, lang: "en" },
                 { theme: "khatt", at: 112, zoom: 0.68, y: 112, h: 14, m: 10, lang: "ar" },
                 { theme: "layl", at: 0, zoom: 0.76, y: 84, h: 14, m: 10, lang: "en" }
             ]

@@ -154,4 +154,15 @@ Rectangle {
             }
         }
     }
+    Loader {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: parent.height * 0.76
+        active: root.scene === "sadu"
+        sourceComponent: WeaveCanvas {
+            shownId: "asr"
+            progress: 0.7
+        }
+    }
 }

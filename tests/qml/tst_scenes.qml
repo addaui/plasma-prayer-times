@@ -75,7 +75,7 @@ TestCase {
     }
 
     function test_scenes_load_and_preview_data() {
-        return [{ tag: "sahar" }, { tag: "fajr" }, { tag: "layl" }, { tag: "ufuq" }, { tag: "khatt" }, { tag: "zellij" }];
+        return [{ tag: "sahar" }, { tag: "fajr" }, { tag: "layl" }, { tag: "ufuq" }, { tag: "khatt" }, { tag: "zellij" }, { tag: "sadu" }];
     }
     function test_scenes_load_and_preview(row) {
         var card = make(row.tag, "ar", stateAt(16, 50));
@@ -131,7 +131,7 @@ TestCase {
     }
 
     function test_a_new_wait_starts_empty_data() {
-        return [{ tag: "zellij" }, { tag: "khatt" }];
+        return [{ tag: "zellij" }, { tag: "khatt" }, { tag: "sadu" }];
     }
     function test_a_new_wait_starts_empty(row) {
         // Asr is at 15:24 that day.

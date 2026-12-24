@@ -87,6 +87,10 @@ function make(themeId, state, ms, system) {
         accent = glaze.ink;
         art = "rosette";
         break;
+    case "sadu":
+        grounds = [Sky.mix("#4A0F14", "#7A1B20", day), Sky.mix("#5E1318", "#8E2328", day)];
+        art = "weave";
+        break;
     }
     accent = readable(accent, grounds, text);
     return {

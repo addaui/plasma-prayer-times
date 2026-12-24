@@ -2,7 +2,7 @@
 
 Deep reference for agents working in this repository. Start with [`AGENTS.md`](../AGENTS.md) for commands, rules, and the read order. This file explains how the pieces connect, the contracts and gotchas that are not obvious from the code, and the recipes for common changes.
 
-Last updated for **v0.12.4** (2026-12-24).
+Last updated for **v0.13.0** (2026-12-24).
 
 ## 1. What exists
 
@@ -136,7 +136,7 @@ All modules are QML JS libraries: first line `.pragma library`; imports use **`.
 
 ### `ThemePresets.js` / `ThemeTokens.qml`
 
-- Six offered presets, two light (`sahar`, `fajr`) and four dark (`layl`, `ufuq`, `khatt`, `zellij`); `nur` is `retired`: `get()` still resolves it for saved settings, `list()` omits it. All six set `scene`, exposed as `tokens.scene` unless `themeLayout` is false or the background mode is not `theme`. `ALIASES` maps replaced ids (`rawshan` → `ufuq`); `glaze(id)` gives Zellij colors, `dawn(id)` Fajr's. Presets have `id, name, nameAr, card, gradientTop, gradientBottom, text, muted, accent, onAccent, track, ornamentColor`. Text/muted/accent vs card and onAccent vs accent are contrast-tested ≥4.5:1 — re-check when changing colors.
+- Seven offered presets, two light (`sahar`, `fajr`) and five dark (`layl`, `ufuq`, `khatt`, `zellij`, `sadu`); `nur` is `retired`: `get()` still resolves it for saved settings, `list()` omits it. All seven set `scene`, exposed as `tokens.scene` unless `themeLayout` is false or the background mode is not `theme`. `ALIASES` maps replaced ids (`rawshan` → `ufuq`); `glaze(id)` gives Zellij colors, `dawn(id)` Fajr's. Presets have `id, name, nameAr, card, gradientTop, gradientBottom, text, muted, accent, onAccent, track, ornamentColor`. Text/muted/accent vs card and onAccent vs accent are contrast-tested ≥4.5:1 — re-check when changing colors.
 - `ThemeTokens` properties: `appearance`, `bundledFamily`, `bundledDisplayFamily`, `language`, `colorSource` (`system|custom`), `custom`, `preset`, `backgroundMode`, `backgroundImage`, `backgroundDim`, `scale` (0.8–1.35), `installedFamilies`, `requestedFont`, `customFontAvailable`, `fontFamily`, `displayFamily`, `textScale`, `scene`, colors (`textColor`, `mutedColor`, `accentColor`, `accentInk`, `trackColor`, `curveColor`, `highlightFill`, `borderColor`, `ornamentColor`, `cardColor`, `gradientTopColor`, `gradientBottomColor`, `scrimColor`), pixel sizes (`pxXS…pxXXL`), gaps (`gapXS…gapL`), `cardRadius`, `cardPadding`, and helpers `fontPx(size)`, `iconPx(size)`, `gap(name)`, `colorFor(emphasis)`.
 - Font resolution: a non-empty installed `appearance.fontFamily` is used for all text. Otherwise `fontFamily` is Noto Naskh Arabic for `ar` (enlarged by `textScale` 1.14) and Vazirmatn for `en`; `isDisplaySize()` limits Reem Kufi to the prayer name at `l` and larger, sized by `displayPx()`.
 - `app.png` badge, theme foreground/background, and `backgroundMode` handling live in `FullRepresentation` (`drawBackground = preview || tokens.custom`; system mode is transparent and relies on Plasma/Union's background; custom mode draws its own card and sets `Plasmoid.backgroundHints: NoBackground`). Background modes: `theme` (gradient), `plain` (solid card), `image` (local path/URL with scrim, `backgroundDim`). Paths without a scheme are turned into `file://` if absolute. The panel draws a card only with `panelStyle: "card"`.
@@ -281,6 +281,7 @@ Bump `KPlugin.Version` in `package/metadata.json`, update README version/what-wo
 - **v0.10:** rows in columns, kept as a flat list so older builds still open the layout; text position in the box; separate panes in the settings; optional panel card that follows the time of day.
 - **v0.11:** card padding (`panelPadding` at both ends of the card, `panelPaddingEdge` along its long edges, whichever way the panel runs); a dua is as wide as its text unless `width: "full"`; new Asr glyph; settings ordered by reach, rarely used adjustments folded away.
 - **v0.12:** ten languages. A row that is too wide for its popup gets smaller as a whole (`SectionView.shrink`, from each host's `leastWidth`); in a side panel, texts wrap (`ElementHost.wraps`). `tests/qml/LanguageSweep.qml` and `SettingsSweep.qml` find layout faults in every language.
+- **v0.13:** Sadu theme (`code/Sadu.js` holds the cloth stitch by stitch; the figures are original, so do not give them the names of traditional motifs). Drawings that fill up use `SceneBase.filled`: it starts over at once when a new wait begins and glides only when someone points at a prayer. Layl's arc is animated by its length, not its end angle, which jumps at midnight.
 - The long-standing UX goals from the review: core glance (next prayer/time/countdown) stays obvious; preview uses the real renderer; settings avoid long forms; offline and private; Arabic typography (Reem Kufi and Vazirmatn) and RTL are first-class; no hard-coded Breeze colors; no Union imports.
 
 ## 11. Open work / next slices

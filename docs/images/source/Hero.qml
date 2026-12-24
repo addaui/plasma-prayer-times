@@ -113,7 +113,7 @@ Page {
         Note { x: 36; y: 220; width: parent.width - 66; text: "Calculated on your computer.\nNo account, no tracking."; color: "#6B5140" }
     }
 
-    // ---- Six themes ----
+    // ---- Seven themes ----
     Tile {
         x: page.gridX
         y: page.edge + 316 + page.gap
@@ -121,12 +121,12 @@ Page {
         height: 470
         from: "#2A2A33"
         to: "#0F0F15"
-        Head { x: 36; y: 30; text: "Six themes, each its own world"; font.pixelSize: 44; color: "white" }
+        Head { x: 36; y: 30; text: "Seven themes, each its own world"; font.pixelSize: 41; color: "white" }
         Repeater {
             model: [
-                { theme: "zellij", at: -290, zoom: 0.68, y: 176, h: 13, m: 1, lang: "en" },
+                { theme: "fajr", at: -290, zoom: 0.68, y: 176, h: 13, m: 1, lang: "en" },
                 { theme: "sahar", at: 290, zoom: 0.68, y: 176, h: 17, m: 0, lang: "en" },
-                { theme: "fajr", at: -168, zoom: 0.78, y: 146, h: 13, m: 1, lang: "en" },
+                { theme: "sadu", at: -168, zoom: 0.78, y: 146, h: 14, m: 10, lang: "en" },
                 { theme: "khatt", at: 168, zoom: 0.78, y: 146, h: 14, m: 10, lang: "ar" },
                 { theme: "layl", at: 0, zoom: 0.86, y: 112, h: 14, m: 10, lang: "en" }
             ]
