@@ -18,7 +18,7 @@ Text {
     // Fixed-width digits keep the panel steady but look loose at headline size.
     font.features: ({ "tnum": tokens && tokens.isDisplaySize(props.size || "m") ? 0 : 1 })
     color: tokens ? tokens.inkOf(element, props.emphasis || "primary") : "black"
-    horizontalAlignment: Text.AlignLeft // mirrored for RTL by the surface
+    horizontalAlignment: tokens ? tokens.alignOf(element) : Text.AlignLeft
     textFormat: Text.PlainText
     wrapMode: Text.NoWrap
 }

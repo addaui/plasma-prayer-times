@@ -27,7 +27,7 @@ Item {
         font.weight: root.tokens ? root.tokens.weightOf(root.element, Font.Medium) : Font.Normal
         font.features: ({ "tnum": 1 })
         color: root.tokens ? root.tokens.inkOf(root.element, root.props.emphasis || "accent") : "black"
-        horizontalAlignment: Text.AlignLeft // mirrored for RTL by the surface
+        horizontalAlignment: root.tokens ? root.tokens.alignOf(root.element) : Text.AlignLeft
         textFormat: Text.PlainText
         wrapMode: Text.NoWrap
         elide: Text.ElideRight

@@ -3,6 +3,8 @@ import QtTest
 import "../../package/contents/ui" as Ui
 import "../../package/contents/ui/code/L10n.js" as L10n
 import "../../package/contents/ui/code/PrayerEngine.js" as PrayerEngine
+import "../../package/contents/ui/code/LayoutModel.js" as LayoutModel
+import "../../package/contents/ui/code/PreviewState.js" as PreviewState
 
 TestCase {
     id: root
@@ -118,5 +120,46 @@ TestCase {
     function test_scene_can_be_turned_off() {
         compare(make("ufuq", "ar", stateAt(10, 0), { themeLayout: false }).sceneMode, false);
         compare(make("ufuq", "ar", stateAt(10, 0), { backgroundMode: "plain" }).sceneMode, false);
+    }
+
+    // ---- The panel card and columns ----
+    Component {
+        id: stripComponent
+        Ui.PanelStrip {
+            height: 38
+            width: implicitWidth
+            prayerState: PreviewState.make()
+            l10n: L10n.make("ar", "auto", false)
+            tokens: Ui.ThemeTokens { appearance: ({ colorSource: "custom", customTheme: "zellij" }); language: "ar" }
+        }
+    }
+    function findView(item, test) {
+        for (var i = 0; i < item.children.length; i++) {
+            var hit = test(item.children[i]) ? item.children[i] : findView(item.children[i], test);
+            if (hit) {
+                return hit;
+            }
+        }
+        return null;
+    }
+    function test_panelCard() {
+        var layout = LayoutModel.applyPreset(LayoutModel.defaults(), "panelHorizontal", "sideBySide").surfaces.panelHorizontal;
+        var strip = createTemporaryObject(stripComponent, root, { layout: layout });
+        waitForRendering(strip);
+        var plain = strip.implicitWidth;
+        compare(strip.look, null);
+        strip.card = true;
+        wait(50);
+        verify(strip.look !== null);
+        verify(strip.implicitWidth > plain, "the card needs room for its edges and picture");
+        var name = findView(strip, function (c) { return c.element && c.element.type === "next.name" && c.color !== undefined; });
+        verify(Qt.colorEqual(name.color, strip.look.text), "text takes the card's ink");
+        var icon = findView(strip, function (c) { return c.element && c.element.type === "next.icon" && c.placement !== undefined; });
+        var at = icon.mapToItem(strip, 0, icon.height / 2);
+        verify(at.x < name.mapToItem(strip, 0, 0).x, "the second column is on the left in Arabic");
+        verify(Math.abs(at.y - 19) < 3, "and in the middle of both lines: " + at.y);
+        strip.card = false;
+        wait(50);
+        compare(strip.implicitWidth, plain);
     }
 }

@@ -4,20 +4,21 @@ Offline prayer times for Plasma 6 with a schema-driven layout customizer, system
 
 - Plugin id: `org.addaui.prayertimes`
 - Category: Date and Time
-- Current test build: **0.9.0**
+- Current test build: **0.10.0**
 - Research notes: [`docs/research/2026-12-23-prayer-times-widget-research.md`](docs/research/2026-12-23-prayer-times-widget-research.md)
 - Design: [`docs/superpowers/specs/2026-12-23-prayer-times-widget-design.md`](docs/superpowers/specs/2026-12-23-prayer-times-widget-design.md)
 - Working on the code: [`AGENTS.md`](AGENTS.md) (commands, rules, finish checklist) and [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) (architecture, contracts, gotchas, recipes)
 
-## What works in 0.9.0
+## What works in 0.10.0
 
 - **Local calculation only** with [Adhan.js](https://github.com/batoulapps/adhan-js) 4.4.6 (MIT): 12 calculation methods, Shafi/Hanafi Asr, per-prayer minute adjustments, high-latitude polar-circle fallback, Hijri date with ±2 day offset, and transient “prayer has entered” state. No network at runtime.
 - **Panel + popup/desktop views** render from separate configurable layouts.
-- **Layout editor**: your layout is shown as rows of blocks. Drag blocks to move them, drop one between two rows to give it a row of its own, or drag new ones in. The preview stays in view, and clicking something in it selects it. Settings of the selected block appear beside the layout, never in a dialog.
-- **Exact control**: sizes, spacing, margins, position, opacity, weight and color per block, in pixels. Undo, redo, and "go back to saved". The page always says whether what you see is saved or not applied yet.
+- **Layout editor**: your layout is shown as rows of blocks. Drag blocks to move them, drop one between two rows to give it a row of its own, drop it at the side of a row for a column beside it, or drag new ones in. One tall block can stand beside several rows ("Two columns" under Layouts shows it). The preview stays in view, and clicking something in it selects it. Settings of the selected block appear beside the layout, never in a dialog.
+- **Exact control**: sizes, spacing, margins, position, box width, opacity, weight and color per block, in pixels. Text and duas can stand at the start, middle or end of their box. Undo, redo, and "go back to saved". The page always says whether what you see is saved or not applied yet.
+- **Panel look**: the text stands directly on the panel, or on a rounded card with a shadow in your theme's colors. The card follows the time of day: the sky, the clay or the tile changes as the day passes, with a small picture of the theme beside the text. Choose it in Layout or Appearance.
 - **14 elements**: next-prayer icon, name, time, countdown (short / clock / until / long / minutes), progress (sun path, bar or ring), prayer list/strip, labels, Hijri date, Gregorian date, location, custom text, ornaments, divider, and a dua that changes every hour.
 - **Fonts**: the large prayer name is set in **Reem Kufi**, a geometric Kufic; other Arabic text uses **Noto Naskh Arabic**, and English text uses **Vazirmatn** because the naskh has no Latin letters. All three are bundled (OFL). Any installed family can replace them in Appearance; missing families fall back to the bundled fonts.
-- **Themes**: Follow system / Plasma (including Breeze + Union when you enable it) or custom presets: light **Sahar** and **Fajr**, dark **Layl**, **Ufuq**, **Khatt** and **Zellij**, with preset gradient, solid card, or custom image with dim overlay. Compact panels stay transparent; custom mode draws its own card in the full view.
+- **Themes**: Follow system / Plasma (including Breeze + Union when you enable it) or custom presets: light **Sahar** and **Fajr**, dark **Layl**, **Ufuq**, **Khatt** and **Zellij**, with preset gradient, solid card, or custom image with dim overlay. Custom mode draws its own card in the full view.
 - **Languages**: `Follow System` (resolved from system UI languages, English fallback), `العربية` (RTL), `English` (LTR). Widget content, prayer names, countdown grammar (Arabic singular/dual/plural), dates, digits, and preview switch. Layout direction follows the widget language, not the desktop.
 - **Athan** (off by default): plays a recording you choose from your computer when a prayer time enters, with an optional separate one for Fajr, a volume, and a choice of prayers. Stop it from the notification or the popup; the dua after the athan can follow. **No recording is included.** Needs Qt Multimedia; everything else works without it.
 - **Dua reminders** (off by default): 1 to 12 random moments a day between the hours you choose. 24 duas are included, 16 from the Quran and 8 from hadiths graded sahih or hasan on [HadeethEnc](https://hadeethenc.com), each shown with its source.

@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import "../../package/contents/ui/code/Bands.js" as Bands
 
 TestCase {
     id: testCase
@@ -96,6 +97,77 @@ TestCase {
         icon = block(page, "next.icon");
         drag(block(page, "next.time"), icon, icon.width / 2, -9);
         compare(types(page), "next.time | next.icon,next.name | countdown");
+    }
+
+    // " / " = rows of one column, " + " = the next column, " | " = below.
+    function shape(p) {
+        return Bands.group(p.currentSections).map(function (b) {
+            return b.columns.map(function (c) {
+                return c.map(function (r) { return p.currentSections[r].items.map(function (i) { return i.type; }).join(","); }).join(" / ");
+            }).join(" + ");
+        }).join(" | ");
+    }
+    function test_columnsByDragging() {
+        // The layout from the request: two rows, and a tall block beside both.
+        var time = block(page, "next.time");
+        drag(block(page, "countdown"), time, time.width / 2, time.height + 40);
+        compare(shape(page), "next.icon,next.name,next.time | countdown");
+        var name = block(page, "next.name");
+        var canvas = find(page, function (c) { return c.sideSlot !== undefined; });
+        var at = name.mapToItem(canvas, 0, 5);
+        drag(block(page, "next.icon"), canvas, canvas.width - 9, at.y);
+        compare(shape(page), "next.name,next.time + next.icon | countdown");
+        name = block(page, "next.name");
+        var row = name.mapToItem(canvas, 5, name.height + 9);
+        drag(block(page, "countdown"), canvas, row.x, row.y);
+        compare(shape(page), "next.name,next.time / countdown + next.icon");
+        compare(page.selectedElement.type, "countdown");
+        var icon = block(page, "next.icon");
+        name = block(page, "next.name");
+        verify(icon.parent.parent.height > name.parent.parent.height * 1.8, "the single block spans both rows");
+        page.undo();
+        compare(shape(page), "next.name,next.time + next.icon | countdown");
+    }
+    function test_columnsByDraggingRightToLeft() {
+        page = open("ar", "");
+        var canvas = find(page, function (c) { return c.sideSlot !== undefined; });
+        var at = block(page, "next.name").mapToItem(canvas, 0, 8);
+        drag(block(page, "next.icon"), canvas, 9, at.y);
+        compare(shape(page), "next.name,next.time,countdown + next.icon");
+    }
+    function test_columnsByButtons() {
+        page.applyPreset("nextPrayer");
+        page.setSurface("full");
+        page.applyPreset("nextPrayer");
+        var before = shape(page);
+        page.selectRow(1);
+        page.moveBeside();
+        verify(page.inColumns);
+        page.setColumnProp("colWidth", 90);
+        page.setColumnProp("colAlign", "end");
+        compare(page.selectedColumn.colWidth, 90);
+        page.leaveColumns();
+        verify(!page.inColumns);
+        compare(shape(page), before);
+        compare(page.selectedRow.colWidth, undefined);
+    }
+    function test_textPosition() {
+        page.setSurface("full");
+        page.applyPreset("sideBySide");
+        var dua = page.currentSections.length - 1;
+        page.selectItem(dua, 0);
+        page.setStyle("align", "center");
+        compare(JSON.parse(page.cfg_layoutJson).surfaces.full.sections[dua].items[0].style.align, "center");
+        page.setStyle("align", undefined);
+        verify(!page.selectedElement.style || page.selectedElement.style.align === undefined);
+    }
+    function test_panelStyleCountsAsAChange() {
+        page.cfg_panelStyle = "card";
+        wait(100);
+        verify(page.changed);
+        page.backToSaved();
+        compare(page.cfg_panelStyle, "system");
+        verify(!page.changed);
     }
 
     function test_dragFromTheAddTab() {

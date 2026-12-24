@@ -37,10 +37,11 @@ Item {
 
     readonly property bool known: element && Registry.has(element.type)
     readonly property bool hiddenByFit: element && element.fit === "hideTight" && tight
-    readonly property bool wantsFill: fillWidth || (element && Registry.has(element.type) && element.type === "divider")
+    readonly property bool wantsFill: !boxWidth && (fillWidth || !!style.align) || (element && Registry.has(element.type) && element.type === "divider")
 
     visible: known && !hiddenByFit
-    implicitWidth: visible && loader.item ? loader.item.implicitWidth : 0
+    readonly property real boxWidth: style.width ? tokens.gap(style.width) : 0
+    implicitWidth: !visible || !loader.item ? 0 : boxWidth > 0 ? boxWidth : loader.item.implicitWidth
     implicitHeight: visible && loader.item ? loader.item.implicitHeight : 0
     baselineOffset: loader.item ? loader.item.baselineOffset : 0
     // The trailing element keeps its size; the leading one shrinks first.

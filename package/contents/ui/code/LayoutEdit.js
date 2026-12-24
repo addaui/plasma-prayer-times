@@ -1,8 +1,12 @@
 .pragma library
+.import "Bands.js" as Bands
 
 // Edits on one surface ({ sections: [{ items }] }), in place. A drop target is
-// { row, index } inside a row, or { row, newRow: true, align } for a new row there.
-// Functions that place an item return where it ended up.
+//   { row, index }                 inside a row
+//   { row, newRow: true, band?, col? }   a new row there, in that column if given
+//   { beside: row, col }           a new column in that row's band, at place `col`
+// New rows take `align` from the target. Functions that place an item return
+// where it ended up.
 
 function emptyRow() {
     return { direction: "row", align: "center", gap: "s", items: [] };
@@ -12,17 +16,51 @@ function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
 }
 
+// Puts a row where the target says.
+function placeRow(surface, row, target) {
+    var rows = surface.sections;
+    Bands.clear(row);
+    if (target && target.beside !== undefined && rows[target.beside]) {
+        var place = Bands.find(rows, target.beside);
+        var band = place.band;
+        var id = rows[band.first].band;
+        if (!id) {
+            id = 1 + rows.reduce(function (max, r) { return Math.max(max, r.band || 0); }, 0);
+            rows[band.first].band = id;
+        }
+        var at = band.last + 1;
+        band.columns.forEach(function (column, c) {
+            column.forEach(function (r) { rows[r].col = c < target.col ? c : c + 1; });
+            if (c === target.col) {
+                at = column[0];
+            }
+        });
+        row.band = id;
+        row.col = Math.min(target.col, band.columns.length);
+        rows.splice(at, 0, row);
+        return;
+    }
+    if (target && target.band) {
+        row.band = target.band;
+        row.col = target.col;
+    }
+    rows.splice(target && target.row !== undefined ? clamp(target.row, 0, rows.length) : rows.length, 0, row);
+}
+
+function makesRow(surface, target) {
+    return !target || target.newRow || target.beside !== undefined || surface.sections.length === 0;
+}
+
 function insert(surface, item, target) {
     var rows = surface.sections;
-    if (!target || target.newRow || rows.length === 0) {
-        var at = target ? clamp(target.row, 0, rows.length) : rows.length;
+    if (makesRow(surface, target)) {
         var row = emptyRow();
         if (target && target.align) {
             row.align = target.align;
         }
         row.items.push(item);
-        rows.splice(at, 0, row);
-        return { row: at, index: 0 };
+        placeRow(surface, row, target);
+        return { row: rows.indexOf(row), index: 0 };
     }
     var r = clamp(target.row, 0, rows.length - 1);
     var i = target.index === undefined ? rows[r].items.length : clamp(target.index, 0, rows[r].items.length);
@@ -50,38 +88,75 @@ function move(surface, row, index, target) {
     if (!has(surface, row, index) || !target) {
         return null;
     }
-    var source = surface.sections[row];
-    var alone = source.items.length === 1;
-    var to = { row: target.row, index: target.index, newRow: target.newRow, align: target.align };
-    if (to.newRow && alone) {
-        // Moving a whole one-block row keeps the row's own settings.
-        var at = to.row > row ? to.row - 1 : to.row;
-        moveRow(surface, row, at);
-        return { row: at, index: 0 };
+    var rows = surface.sections;
+    var source = rows[row];
+    if (makesRow(surface, target)) {
+        if (source.items.length === 1) {
+            return { row: moveRowTo(surface, row, target), index: 0 };
+        }
+        return insert(surface, source.items.splice(index, 1)[0], target);
     }
-    if (!to.newRow && to.row === row) {
+    if (target.row === row) {
         var item = source.items.splice(index, 1)[0];
-        var i = to.index === undefined ? source.items.length : to.index > index ? to.index - 1 : to.index;
+        var i = target.index === undefined ? source.items.length : target.index > index ? target.index - 1 : target.index;
         i = clamp(i, 0, source.items.length);
         source.items.splice(i, 0, item);
         return { row: row, index: i };
     }
     var moved = source.items[index];
-    remove(surface, row, index);
-    if (alone && to.row > row) {
-        to.row -= 1;
+    var to = insert(surface, moved, target);
+    var landed = rows[to.row];
+    source.items.splice(index, 1);
+    if (source.items.length === 0) {
+        rows.splice(row, 1);
     }
-    return insert(surface, moved, to);
+    return { row: rows.indexOf(landed), index: to.index };
 }
 
-function moveRow(surface, from, to) {
+// A whole row, with its own settings, to a "new row" or "beside" target.
+function moveRowTo(surface, row, target) {
     var rows = surface.sections;
-    if (!rows[from]) {
-        return false;
+    var source = rows[row];
+    if (!source || !target) {
+        return -1;
     }
-    var row = rows.splice(from, 1)[0];
-    rows.splice(clamp(to, 0, rows.length), 0, row);
-    return true;
+    var keys = JSON.parse(JSON.stringify(source));
+    delete keys.items;
+    var copy = keys;
+    copy.items = source.items;
+    placeRow(surface, copy, target);
+    rows.splice(rows.indexOf(source), 1);
+    return rows.indexOf(copy);
+}
+
+// One step up or down: inside its column, then out of the band, then past the
+// next row or band. Returns the row's new place.
+function moveRow(surface, row, delta) {
+    var rows = surface.sections;
+    var place = Bands.find(rows, row);
+    if (!place) {
+        return -1;
+    }
+    var next = place.rows[place.rows.indexOf(row) + delta];
+    if (next !== undefined) {
+        return moveRowTo(surface, row, { row: delta > 0 ? next + 1 : next, band: rows[row].band, col: rows[row].col });
+    }
+    if (place.band.columns.length > 1) {
+        return moveRowTo(surface, row, { row: delta > 0 ? place.band.last + 1 : place.band.first });
+    }
+    var other = Bands.group(rows)[place.index + delta];
+    return other ? moveRowTo(surface, row, { row: delta > 0 ? other.last + 1 : other.first }) : row;
+}
+
+// Puts a row beside the one above it (or below, for the first), as a new column.
+function moveBeside(surface, row) {
+    var place = Bands.find(surface.sections, row);
+    var bands = Bands.group(surface.sections);
+    var other = place && (bands[place.index - 1] || bands[place.index + 1]);
+    if (!other || place.band.columns.length > 1) {
+        return row;
+    }
+    return moveRowTo(surface, row, { beside: other.first, col: other.columns.length });
 }
 
 function duplicate(surface, row, index) {

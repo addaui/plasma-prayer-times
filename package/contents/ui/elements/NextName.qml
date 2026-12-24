@@ -28,7 +28,7 @@ Text {
     font.pixelSize: basePx
     font.weight: tokens ? tokens.weightOf(element, (props.emphasis || "primary") === "primary" ? (display ? Font.DemiBold : Font.Medium) : Font.Normal) : Font.Normal
     color: tokens ? tokens.inkOf(element, props.emphasis || "primary") : "black"
-    horizontalAlignment: Text.AlignLeft // mirrored for RTL by the surface
+    horizontalAlignment: tokens ? tokens.alignOf(element) : Text.AlignLeft
     // Long names ("Fajr tomorrow") shrink to fit a narrow popup.
     font.wordSpacing: display ? basePx * 0.1 : 0
     fontSizeMode: Text.HorizontalFit

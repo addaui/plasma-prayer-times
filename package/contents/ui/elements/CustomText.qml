@@ -14,7 +14,7 @@ Text {
     font.pixelSize: tokens ? tokens.fontPx(props.size || "l") : 22
     font.weight: tokens ? tokens.weightOf(element, (props.emphasis || "primary") === "primary" ? Font.Medium : Font.Normal) : Font.Normal
     color: tokens ? tokens.inkOf(element, props.emphasis || "primary") : "black"
-    horizontalAlignment: Text.AlignLeft // mirrored for RTL by the surface
+    horizontalAlignment: tokens ? tokens.alignOf(element) : Text.AlignLeft
     textFormat: Text.PlainText
     wrapMode: Text.NoWrap
     // Shrink rather than elide: an eliding Text that starts at width 0 reports

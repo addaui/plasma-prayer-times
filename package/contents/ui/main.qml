@@ -282,6 +282,9 @@ PlasmoidItem {
         });
     }
 
+    readonly property bool panelCard: cfg.panelStyle === "card"
+    // The card uses the panel's whole thickness instead of its inner margins.
+    Plasmoid.constraintHints: panelCard ? Plasmoid.CanFillArea : Plasmoid.NoHint
     Plasmoid.backgroundHints: theme.custom
         ? PlasmaCore.Types.NoBackground
         : (PlasmaCore.Types.StandardBackground | PlasmaCore.Types.ConfigurableBackground)
@@ -297,6 +300,8 @@ PlasmoidItem {
         prayerState: root.prayerState
         tokens: theme
         l10n: root.l10n
+        card: root.panelCard
+        art: root.cfg.panelArt
         onToggleRequested: root.toggleExpanded()
     }
 

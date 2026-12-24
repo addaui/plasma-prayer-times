@@ -110,6 +110,12 @@
         <entry name="themeLayout" type="Bool">
             <default>true</default>
         </entry>
+        <entry name="panelStyle" type="String">
+            <default>system</default>
+        </entry>
+        <entry name="panelArt" type="Bool">
+            <default>true</default>
+        </entry>
         <entry name="backgroundMode" type="String">
             <default>theme</default>
         </entry>

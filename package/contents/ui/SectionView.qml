@@ -22,6 +22,10 @@ Item {
     readonly property string direction: resolveDirection()
     readonly property bool isRow: direction === "row"
     readonly property bool stretch: align === "stretch"
+    // In a column of the popup: never wider than the column.
+    property bool confined: false
+    // An element that places its words needs the free space of its row.
+    readonly property bool spreads: stretch || itemsList.some(function (item) { return !!item.style && !!item.style.align; })
     readonly property bool isEmpty: itemsList.length === 0
     readonly property bool tight: {
         if (tightOverride) {
@@ -68,7 +72,7 @@ Item {
 
     function placementFor(index) {
         var item = itemsList[index];
-        if (!stretch || !isRow || itemsList.length < 2 || !item || !Registry.isText(item.type)) {
+        if ((item && item.style && item.style.align) || !stretch || !isRow || itemsList.length < 2 || !item || !Registry.isText(item.type)) {
             return "fill";
         }
         return index === 0 ? "start" : index === itemsList.length - 1 ? "end" : "center";
@@ -92,9 +96,13 @@ Item {
         sourceComponent: root.isRow ? rowComponent : columnComponent
         anchors.verticalCenter: root.isRow ? parent.verticalCenter : undefined
         anchors.top: root.isRow ? undefined : parent.top
-        anchors.left: (root.align === "start" || root.align === "stretch") ? parent.left : undefined
-        anchors.right: (root.align === "end" || root.align === "stretch") ? parent.right : undefined
-        anchors.horizontalCenter: root.align === "center" ? parent.horizontalCenter : undefined
+        anchors.left: (root.align === "start" || root.spreads) ? parent.left : undefined
+        anchors.right: (root.align === "end" || root.spreads) ? parent.right : undefined
+        anchors.horizontalCenter: root.align === "center" && !root.spreads ? parent.horizontalCenter : undefined
+        Binding on width {
+            when: root.confined && !root.spreads && root.width > 1 && loader.item !== null
+            value: loader.item ? Math.min(loader.item.implicitWidth, root.width) : 0
+        }
     }
 
     Component {

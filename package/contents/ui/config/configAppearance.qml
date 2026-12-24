@@ -23,6 +23,8 @@ KCM.AbstractKCM {
     property string cfg_backgroundMode: "theme"
     property string cfg_backgroundImage: ""
     property real cfg_backgroundDim: 0.45
+    property string cfg_panelStyle: "system"
+    property bool cfg_panelArt: true
 
     // Read-only context for the preview, supplied by the settings window.
     property string cfg_languageMode: "system"
@@ -41,7 +43,9 @@ KCM.AbstractKCM {
         themeLayout: cfg_themeLayout,
         backgroundMode: cfg_backgroundMode,
         backgroundImage: cfg_backgroundImage,
-        backgroundDim: cfg_backgroundDim
+        backgroundDim: cfg_backgroundDim,
+        panelStyle: cfg_panelStyle,
+        panelArt: cfg_panelArt
     })
     property var saved: ({})
     readonly property bool changed: JSON.stringify(saved) !== JSON.stringify(appearance)
@@ -108,19 +112,30 @@ KCM.AbstractKCM {
         onAccepted: page.cfg_backgroundImage = selectedFile.toString()
     }
 
-    Item {
+    Desk {
         id: body
         anchors.fill: parent
         LayoutMirroring.enabled: texts.isRtl
         LayoutMirroring.childrenInherit: true
 
-        Rectangle {
+        readonly property real gap: Kirigami.Units.largeSpacing
+        Pane {
             id: previewPane
             anchors.left: parent.left
+            anchors.leftMargin: body.gap
+            y: body.gap
             width: Math.min(Math.round(parent.width * 0.48), 420)
-            height: parent.height
-            color: Kirigami.Theme.alternateBackgroundColor
-            clip: true
+            height: parent.height - body.gap * 2
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 5
+                anchors.bottomMargin: statusBar.height + Kirigami.Units.largeSpacing * 2
+                radius: previewPane.radius - 4
+                gradient: Gradient {
+                    GradientStop { position: 0; color: Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.highlightColor, 0.45)) }
+                    GradientStop { position: 1; color: Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.highlightColor, 0.18)) }
+                }
+            }
 
             RowLayout {
                 id: statusBar
@@ -143,12 +158,39 @@ KCM.AbstractKCM {
                     QQC2.ToolTip.text: text
                 }
             }
+            Rectangle { // a piece of the panel
+                id: panelBar
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: statusBar.top
+                anchors.leftMargin: 5
+                anchors.rightMargin: 5
+                radius: previewPane.radius - 4
+                anchors.bottomMargin: Kirigami.Units.largeSpacing
+                height: 44
+                clip: true
+                Kirigami.Theme.colorSet: Kirigami.Theme.Window
+                Kirigami.Theme.inherit: false
+                color: Kirigami.Theme.backgroundColor
+                Ui.PanelStrip {
+                    anchors.centerIn: parent
+                    width: implicitWidth
+                    height: parent.height
+                    scale: Math.min(1, (parent.width - 8) / Math.max(1, width))
+                    layout: LayoutModel.load(page.cfg_layoutJson).surfaces.panelHorizontal
+                    prayerState: page.previewState
+                    tokens: previewTokens
+                    l10n: L10n.make(page.previewLanguage, page.cfg_digitStyle, page.cfg_use24Hour)
+                    card: page.cfg_panelStyle === "card"
+                    art: page.cfg_panelArt
+                }
+            }
             Item {
                 id: stage
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.bottom: statusBar.top
+                anchors.bottom: panelBar.top
                 anchors.margins: Kirigami.Units.largeSpacing
                 Ui.FullRepresentation {
                     anchors.centerIn: parent
@@ -164,11 +206,17 @@ KCM.AbstractKCM {
             }
         }
 
+        Pane {
+            anchors.left: previewPane.right
+            anchors.leftMargin: body.gap
+            anchors.right: parent.right
+            anchors.rightMargin: body.gap
+            y: body.gap
+            height: parent.height - body.gap * 2
         QQC2.ScrollView {
             id: scroll
-            anchors.left: previewPane.right
-            anchors.right: parent.right
-            height: parent.height
+            anchors.fill: parent
+            anchors.margins: 2
             contentWidth: availableWidth
             QQC2.ScrollBar.horizontal.policy: QQC2.ScrollBar.AlwaysOff
 
@@ -221,7 +269,24 @@ KCM.AbstractKCM {
                         visible: ownDesign.visible
                         text: page.tr("Turn this off to keep the theme's colors with the popup you made on the Layout page. The theme's own design needs the theme background.")
                     }
-                    Note { visible: page.custom; text: page.tr("Panels stay transparent and use the theme's text colors.") }
+
+                    Kirigami.Heading { level: 3; text: page.tr("Taskbar") }
+                    Segments {
+                        model: [{ value: "system", text: page.tr("Like the panel") }, { value: "card", text: page.tr("Card") }]
+                        value: page.cfg_panelStyle
+                        onPicked: function (v) { page.cfg_panelStyle = v; }
+                    }
+                    Note {
+                        text: page.cfg_panelStyle === "card" ? page.tr("A rounded card in the colors of the theme above. Its colors follow the time of day.")
+                            : page.tr("The text stands directly on the panel.")
+                    }
+                    QQC2.CheckBox {
+                        Layout.fillWidth: true
+                        visible: page.cfg_panelStyle === "card" && page.custom && page.theme.scene !== "fajr"
+                        text: page.tr("Show the theme's small picture")
+                        checked: page.cfg_panelArt
+                        onToggled: page.cfg_panelArt = checked
+                    }
 
                     Kirigami.Heading { level: 3; visible: page.custom; text: page.tr("Background") }
                     QQC2.ComboBox {
@@ -287,6 +352,7 @@ KCM.AbstractKCM {
                     }
                 }
             }
+        }
         }
     }
 

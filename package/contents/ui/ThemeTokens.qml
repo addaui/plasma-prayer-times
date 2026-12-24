@@ -59,19 +59,22 @@ QtObject {
     readonly property color _presetGradientTop: preset.gradientTop
     readonly property color _presetGradientBottom: preset.gradientBottom
 
-    readonly property color textColor: custom ? _presetText : Kirigami.Theme.textColor
-    readonly property color mutedColor: custom ? _presetMuted : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.64)
-    readonly property color accentColor: custom ? _presetAccent : Kirigami.Theme.highlightColor
+    // Colors for text on another ground, such as the card in the panel.
+    property var ink: null
+
+    readonly property color textColor: ink ? ink.text : custom ? _presetText : Kirigami.Theme.textColor
+    readonly property color mutedColor: ink ? ink.muted : custom ? _presetMuted : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.64)
+    readonly property color accentColor: ink ? ink.accent : custom ? _presetAccent : Kirigami.Theme.highlightColor
     // Not "onAccentColor": QML takes on+Capital for a signal handler and never sets it.
-    readonly property color accentInk: custom ? _presetOnAccent : Kirigami.Theme.highlightedTextColor
-    readonly property color trackColor: custom ? _presetTrack : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.14)
+    readonly property color accentInk: ink ? ink.accentInk : custom ? _presetOnAccent : Kirigami.Theme.highlightedTextColor
+    readonly property color trackColor: ink ? ink.track : custom ? _presetTrack : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.14)
     // The unlit part of the sun path: a line, so it needs more presence than a track.
     readonly property color curveColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.38)
     readonly property color highlightFill: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16)
     readonly property color borderColor: custom
         ? Qt.rgba(_presetAccent.r, _presetAccent.g, _presetAccent.b, 0.28)
         : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.14)
-    readonly property color ornamentColor: custom ? _presetOrnament : accentColor
+    readonly property color ornamentColor: ink ? ink.accent : custom ? _presetOrnament : accentColor
     readonly property color cardColor: custom ? _presetCard : Kirigami.Theme.backgroundColor
     readonly property color gradientTopColor: custom ? _presetGradientTop : Kirigami.Theme.backgroundColor
     readonly property color gradientBottomColor: custom ? _presetGradientBottom : Kirigami.Theme.backgroundColor
@@ -155,6 +158,11 @@ QtObject {
     // An element's own color and weight, or what its emphasis gives it.
     function inkOf(element, emphasis) {
         return element && element.style && element.style.color ? element.style.color : colorFor(emphasis);
+    }
+    // Mirrored for right-to-left by the surface.
+    function alignOf(element) {
+        var align = element && element.style ? element.style.align : "";
+        return align === "center" ? Text.AlignHCenter : align === "end" ? Text.AlignRight : Text.AlignLeft;
     }
     function weightOf(element, normal) {
         return element && element.style && element.style.weight ? element.style.weight : normal;

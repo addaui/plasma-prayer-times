@@ -1,6 +1,7 @@
 .pragma library
 .import "ElementRegistry.js" as Registry
 .import "Presets.js" as Presets
+.import "Bands.js" as Bands
 
 var SURFACES = ["panelHorizontal", "panelVertical", "full"];
 var VERSION = 1;
@@ -18,7 +19,7 @@ function numberIn(value, min, max) {
 
 // Optional exact adjustments; anything left at its default is not stored.
 var STYLE_RANGES = {
-    before: [-40, 80, 0], after: [-40, 80, 0], shift: [-40, 40, 0], opacity: [0.1, 1, 1], weight: [100, 900, 0]
+    before: [-40, 80, 0], after: [-40, 80, 0], shift: [-40, 40, 0], opacity: [0.1, 1, 1], weight: [100, 900, 0], width: [0, 600, 0]
 };
 
 function normalizeStyle(raw) {
@@ -35,6 +36,9 @@ function normalizeStyle(raw) {
     }
     if (typeof raw.color === "string" && /^#[0-9A-Fa-f]{6}$/.test(raw.color)) {
         out.color = raw.color;
+    }
+    if (["start", "center", "end"].indexOf(raw.align) >= 0) {
+        out.align = raw.align; // the words in the box; the box then takes the free space
     }
     return Object.keys(out).length > 0 ? out : null;
 }
@@ -92,6 +96,20 @@ function normalizeSection(raw) {
     if (before) {
         out.before = before;
     }
+    // Rows that stand beside others, see Bands.js.
+    if (numberIn(raw.band, 1, 999) !== undefined && numberIn(raw.col, 0, 99) !== undefined) {
+        out.band = Math.round(numberIn(raw.band, 1, 999));
+        out.col = Math.round(numberIn(raw.col, 0, 99));
+        if (numberIn(raw.colWidth, 0, 600)) {
+            out.colWidth = numberIn(raw.colWidth, 0, 600);
+        }
+        if (numberIn(raw.colGap, 0, 80) !== undefined) {
+            out.colGap = numberIn(raw.colGap, 0, 80);
+        }
+        if (["start", "end"].indexOf(raw.colAlign) >= 0) {
+            out.colAlign = raw.colAlign;
+        }
+    }
     return out;
 }
 
@@ -107,7 +125,7 @@ function normalizeSurface(raw, surfaceName) {
             sections.push(section);
         }
     }
-    var out = { sections: sections };
+    var out = { sections: Bands.tidy(sections) };
     // Exact space between rows and around the popup, when the user set it.
     var spacing = numberIn(raw.spacing, 0, 80);
     if (spacing !== undefined) {

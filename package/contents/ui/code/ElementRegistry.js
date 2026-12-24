@@ -301,6 +301,11 @@ function list() {
 // Elements that are a single line of text and can share a baseline.
 var TEXT_TYPES = ["next.name", "next.time", "countdown", "label", "hijri.date", "gregorian.date", "location", "custom.text"];
 
+// Elements whose words can stand at the start, middle or end of their box.
+function takesAlign(type) {
+    return isText(type) || type === "dua";
+}
+
 function isText(type) {
     return TEXT_TYPES.indexOf(type) >= 0;
 }

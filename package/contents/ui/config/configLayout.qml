@@ -7,6 +7,7 @@ import org.kde.kquickcontrols as KQuickControls
 import ".." as Ui
 import "../code/LayoutModel.js" as LayoutModel
 import "../code/LayoutEdit.js" as LayoutEdit
+import "../code/Bands.js" as Bands
 import "../code/ElementRegistry.js" as Registry
 import "../code/Presets.js" as Presets
 import "../code/L10n.js" as L10n
@@ -33,6 +34,8 @@ KCM.AbstractKCM {
     property string cfg_backgroundMode: "theme"
     property string cfg_backgroundImage: ""
     property real cfg_backgroundDim: 0.45
+    property string cfg_panelStyle: "system"
+    property bool cfg_panelArt: true
 
     framedView: false
 
@@ -51,8 +54,9 @@ KCM.AbstractKCM {
     readonly property bool canRedo: historyRevision >= 0 && history.future.length > 0
 
     readonly property string savedNormal: LayoutModel.serialize(LayoutModel.load(savedJson))
-    readonly property bool changed: LayoutModel.serialize(draftLayout) !== savedNormal || cfg_themeLayout !== savedThemeLayout
+    readonly property bool changed: LayoutModel.serialize(draftLayout) !== savedNormal || cfg_themeLayout !== savedThemeLayout || cfg_panelStyle !== savedPanelStyle
     property bool savedThemeLayout: true
+    property string savedPanelStyle: "system"
 
     readonly property var sceneTheme: {
         var theme = ThemePresets.get(cfg_customTheme);
@@ -68,6 +72,10 @@ KCM.AbstractKCM {
     readonly property var currentSections: currentLayout.sections
     readonly property var selectedRow: currentSections[selectedSection] || null
     readonly property var selectedElement: selectedRow && selectedRow.items[selectedIndex] ? selectedRow.items[selectedIndex] : null
+    // Where the selected row stands: its band, column, and that column's first row.
+    readonly property var selectedPlace: selectedRow ? Bands.find(currentSections, selectedSection) : null
+    readonly property bool inColumns: !!selectedPlace && selectedPlace.band.columns.length > 1
+    readonly property var selectedColumn: inColumns ? currentSections[selectedPlace.rows[0]] : null
     // Compared as text, so that changing a value does not rebuild the controls.
     readonly property string inspectorSignature: {
         if (!selectedElement) {
@@ -97,8 +105,15 @@ KCM.AbstractKCM {
         nextPrayer: [tr("Next prayer"), tr("Name, time, countdown and list")],
         minimal: [tr("Minimal"), tr("Only the essentials")],
         allPrayers: [tr("All prayers"), tr("The full timetable")],
-        hero: [tr("Large name"), tr("The name leads, everything else is quiet")]
+        hero: [tr("Large name"), tr("The name leads, everything else is quiet")],
+        sideBySide: [tr("Two columns"), tr("Two lines with a tall block beside them")]
     })
+    // Start and end are the right and left side in Arabic.
+    readonly property var alignModel: [
+        { value: "start", text: tr("Start"), icon: texts.isRtl ? "format-justify-right-symbolic" : "format-justify-left-symbolic" },
+        { value: "center", text: tr("Middle"), icon: "format-justify-center-symbolic" },
+        { value: "end", text: tr("End"), icon: texts.isRtl ? "format-justify-left-symbolic" : "format-justify-right-symbolic" }
+    ]
     readonly property var namedGaps: ({ xs: 2, s: 4, m: 8, l: 12 })
 
     function tr(text, values) {
@@ -140,6 +155,7 @@ KCM.AbstractKCM {
     Component.onCompleted: {
         savedJson = cfg_layoutJson;
         savedThemeLayout = cfg_themeLayout;
+        savedPanelStyle = cfg_panelStyle;
         loadDraft();
     }
     onCfg_layoutJsonChanged: {
@@ -151,6 +167,7 @@ KCM.AbstractKCM {
     function saveConfig() {
         savedJson = cfg_layoutJson;
         savedThemeLayout = cfg_themeLayout;
+        savedPanelStyle = cfg_panelStyle;
     }
 
     // ---- Editing ----
@@ -204,6 +221,7 @@ KCM.AbstractKCM {
             setDraft(savedNormal);
         }
         cfg_themeLayout = savedThemeLayout;
+        cfg_panelStyle = savedPanelStyle;
     }
 
     function setSurface(id) {
@@ -236,7 +254,7 @@ KCM.AbstractKCM {
     }
     // From the canvas: a block that moves ({row, index}) or a new one ({type}).
     function drop(what, target) {
-        target.align = newRowAlign(what.type);
+        target.align = target.beside !== undefined && !Registry.isText(what.type) && newRowAlign(what.type) !== "stretch" ? "center" : newRowAlign(what.type);
         if (what.row === undefined) {
             addElement(what.type, target);
         } else {
@@ -305,11 +323,25 @@ KCM.AbstractKCM {
     }
     function moveRow(delta) {
         var r = selectedSection;
-        if (!currentSections[r + delta]) {
-            return;
-        }
-        edit(function (s) { LayoutEdit.moveRow(s, r, r + delta); });
-        selectRow(r + delta);
+        selectRow(edit(function (s) { return LayoutEdit.moveRow(s, r, delta); }));
+    }
+    function moveBeside() {
+        var r = selectedSection;
+        selectRow(edit(function (s) { return LayoutEdit.moveBeside(s, r); }));
+    }
+    function leaveColumns() {
+        var r = selectedSection, after = selectedPlace.band.last + 1;
+        selectRow(edit(function (s) { return LayoutEdit.moveRowTo(s, r, { row: after }); }));
+    }
+    function setColumnProp(key, value) {
+        var r = selectedPlace.rows[0];
+        edit(function (s) {
+            if (value === undefined) {
+                delete s.sections[r][key];
+            } else {
+                s.sections[r][key] = value;
+            }
+        }, "column." + key);
     }
     function deleteRow() {
         var r = selectedSection;
@@ -432,33 +464,46 @@ KCM.AbstractKCM {
     Shortcut { sequences: [StandardKey.Undo]; onActivated: page.undo() }
     Shortcut { sequences: [StandardKey.Redo]; onActivated: page.redo() }
 
-    Item {
+    Desk {
         id: body
         anchors.fill: parent
         LayoutMirroring.enabled: texts.isRtl
         LayoutMirroring.childrenInherit: true
 
         readonly property real gap: Kirigami.Units.largeSpacing
+        readonly property real innerW: width - gap * 2
+        readonly property real innerH: height - gap * 2
         readonly property bool strip: page.currentSurface === "panelHorizontal"
         readonly property bool narrowPreview: page.currentSurface === "panelVertical"
         readonly property bool threeColumns: !strip && (narrowPreview || width >= Kirigami.Units.gridUnit * 52)
-        readonly property real previewW: strip ? width : narrowPreview ? Math.round(width * 0.24)
-            : Math.min(page.previewSize + gap * 2, Math.round(width * (threeColumns ? 0.36 : 0.46)))
-        readonly property real previewH: strip ? Math.round(Kirigami.Units.gridUnit * 2.4 + 72) : height
-        readonly property real restX: strip ? 0 : previewW + gap
+        readonly property real previewW: strip ? innerW : narrowPreview ? Math.round(innerW * 0.24)
+            : Math.min(page.previewSize + gap * 4, Math.round(innerW * (threeColumns ? 0.36 : 0.46)))
+        readonly property real previewH: strip ? Math.round(Kirigami.Units.gridUnit * 2.4 + 80) : innerH
+        readonly property real restX: strip ? gap : gap * 2 + previewW
         readonly property real restW: width - restX - gap
-        readonly property real restY: strip ? previewH : 0
-        readonly property real restH: height - restY
-        readonly property real sideW: strip || threeColumns ? Math.round(restW * 0.5) : restW
+        readonly property real restY: strip ? gap * 2 + previewH : gap
+        readonly property real restH: height - restY - gap
+        readonly property bool beside: strip || threeColumns
+        readonly property real sideW: beside ? Math.round((restW - gap) * 0.47) : restW
 
-        // ---- Pinned preview ----
-        Rectangle {
+        // ---- Pinned preview, on something like a desktop ----
+        Pane {
             id: previewPane
             anchors.left: parent.left
+            anchors.leftMargin: body.gap
+            y: body.gap
             width: body.previewW
             height: body.previewH
-            color: Kirigami.Theme.alternateBackgroundColor
-            clip: true
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 5
+                anchors.bottomMargin: previewBar.height + Kirigami.Units.smallSpacing * 2
+                radius: previewPane.radius - 4
+                gradient: Gradient {
+                    GradientStop { position: 0; color: Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.highlightColor, 0.45)) }
+                    GradientStop { position: 1; color: Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.highlightColor, 0.18)) }
+                }
+            }
 
             RowLayout {
                 id: previewBar
@@ -501,7 +546,8 @@ KCM.AbstractKCM {
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.bottom: previewBar.top
-                anchors.margins: Kirigami.Units.smallSpacing
+                anchors.margins: Kirigami.Units.largeSpacing
+                anchors.bottomMargin: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
 
                 Ui.FullRepresentation {
                     visible: page.currentSurface === "full"
@@ -523,46 +569,54 @@ KCM.AbstractKCM {
                     width: body.strip ? parent.width : page.previewSize
                     height: body.strip ? page.previewSize : parent.height
                     color: Kirigami.Theme.backgroundColor
-                    border.width: 1
-                    border.color: previewTokens.borderColor
-                    radius: Kirigami.Units.cornerRadius
+                    Kirigami.Theme.colorSet: Kirigami.Theme.Window
+                    Kirigami.Theme.inherit: false
+                    radius: 6
                     clip: true
-                    Ui.SurfaceView {
+                    Ui.PanelStrip {
                         anchors.centerIn: parent
-                        width: implicitWidth
-                        constraintWidth: body.strip ? parent.width : page.previewSize
-                        fitHeight: body.strip ? page.previewSize : 0
+                        width: vertical ? parent.width : implicitWidth
+                        height: vertical ? implicitHeight : parent.height
                         surface: page.currentSurface === "full" ? "panelHorizontal" : page.currentSurface
                         layout: page.currentSurface === "full" ? ({ sections: [] }) : page.currentLayout
                         prayerState: page.previewState
                         tokens: previewTokens
                         l10n: page.l10n
-                        compact: true
                         editor: previewEditor
+                        card: page.cfg_panelStyle === "card"
+                        art: page.cfg_panelArt
                     }
                 }
             }
         }
 
         // ---- Blocks ----
-        BlockCanvas {
-            id: canvas
+        Pane {
+            id: blocksPane
             anchors.left: parent.left
-            anchors.leftMargin: body.restX + (body.strip ? body.gap : 0)
+            anchors.leftMargin: body.restX
             y: body.restY
-            width: body.strip || body.threeColumns ? body.restW - body.sideW - body.gap : body.restW
-            height: body.strip || body.threeColumns ? body.restH : Math.round(body.restH * 0.48)
-            page: page
-            language: texts
+            width: body.beside ? body.restW - body.sideW - body.gap : body.restW
+            height: body.beside ? body.restH : Math.round((body.restH - body.gap) * 0.48)
+            BlockCanvas {
+                id: canvas
+                anchors.fill: parent
+                anchors.margins: 2
+                page: page
+                language: texts
+            }
         }
 
         // ---- Side panel ----
-        ColumnLayout {
+        Pane {
             anchors.right: parent.right
             anchors.rightMargin: body.gap
-            y: body.strip || body.threeColumns ? body.restY : canvas.height + Kirigami.Units.smallSpacing
+            y: body.beside ? body.restY : blocksPane.y + blocksPane.height + body.gap
             width: body.sideW
-            height: body.height - y
+            height: body.height - y - body.gap
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 6
             spacing: 0
 
             QQC2.TabBar {
@@ -631,7 +685,7 @@ KCM.AbstractKCM {
                     // Whole layout
                     Hint {
                         visible: !page.selectedRow
-                        text: page.tr("Click a block to change it, or drag it to another place. Drop it between two rows to give it a row of its own.")
+                        text: page.tr("Click a block to change it, or drag it to another place. Drop it between two rows for a row of its own, or at the side of a row for a column beside it.")
                     }
                     NumberField {
                         visible: !page.selectedRow
@@ -654,13 +708,29 @@ KCM.AbstractKCM {
                         onCleared: page.setSurfaceProp("padding", undefined)
                     }
 
+                    Segments {
+                        visible: !page.selectedRow && page.currentSurface !== "full"
+                        label: page.tr("Look in the panel")
+                        model: [{ value: "system", text: page.tr("Like the panel") }, { value: "card", text: page.tr("Card") }]
+                        value: page.cfg_panelStyle
+                        onPicked: function (v) { page.cfg_panelStyle = v; }
+                    }
+
                     // A row
                     RowLayout {
                         visible: !!page.selectedRow && !page.selectedElement
                         spacing: 0
-                        IconAction { text: page.tr("Move row up"); icon.name: "go-up-symbolic"; enabled: page.selectedSection > 0; onClicked: page.moveRow(-1) }
-                        IconAction { text: page.tr("Move row down"); icon.name: "go-down-symbolic"; enabled: page.selectedSection < page.currentSections.length - 1; onClicked: page.moveRow(1) }
+                        IconAction { text: page.tr("Move row up"); icon.name: "go-up-symbolic"; enabled: page.selectedSection > 0 || page.inColumns; onClicked: page.moveRow(-1) }
+                        IconAction { text: page.tr("Move row down"); icon.name: "go-down-symbolic"; enabled: page.selectedSection < page.currentSections.length - 1 || page.inColumns; onClicked: page.moveRow(1) }
                         IconAction { text: page.tr("Delete row"); icon.name: "edit-delete-symbolic"; onClicked: page.deleteRow() }
+                    }
+                    QQC2.Button {
+                        visible: !!page.selectedRow && !page.selectedElement && page.currentSections.length > 1
+                        Layout.fillWidth: true
+                        icon.name: page.inColumns ? "view-split-top-bottom-symbolic" : "view-split-left-right-symbolic"
+                        text: page.inColumns ? page.tr("Give it the whole width again")
+                            : page.selectedSection > 0 ? page.tr("Place beside the row above") : page.tr("Place beside the row below")
+                        onClicked: page.inColumns ? page.leaveColumns() : page.moveBeside()
                     }
                     Choice {
                         visible: !!page.selectedRow && !page.selectedElement
@@ -669,10 +739,10 @@ KCM.AbstractKCM {
                         value: page.selectedRow ? page.selectedRow.direction : "row"
                         onPicked: function (v) { page.setRowProp("direction", v); }
                     }
-                    Choice {
+                    Segments {
                         visible: !!page.selectedRow && !page.selectedElement
                         label: page.tr("Align")
-                        model: [{ value: "start", text: page.tr("Start") }, { value: "center", text: page.tr("Middle") }, { value: "end", text: page.tr("End") }, { value: "stretch", text: page.tr("Fill the width") }]
+                        model: page.alignModel.concat([{ value: "stretch", text: page.tr("Fill the width"), icon: "format-justify-fill-symbolic" }])
                         value: page.selectedRow ? page.selectedRow.align : "center"
                         onPicked: function (v) { page.setRowProp("align", v); }
                     }
@@ -698,6 +768,44 @@ KCM.AbstractKCM {
                         onCleared: page.setRowProp("before", undefined)
                     }
 
+                    Kirigami.Heading {
+                        visible: page.inColumns && !page.selectedElement
+                        level: 4
+                        text: page.tr("This column")
+                    }
+                    Segments {
+                        visible: page.inColumns && !page.selectedElement
+                        label: page.tr("Height in the row")
+                        model: [
+                            { value: "start", text: page.tr("Top"), icon: "align-vertical-top-symbolic" },
+                            { value: "center", text: page.tr("Middle"), icon: "align-vertical-center-symbolic" },
+                            { value: "end", text: page.tr("Bottom"), icon: "align-vertical-bottom-symbolic" }
+                        ]
+                        value: page.selectedColumn && page.selectedColumn.colAlign ? page.selectedColumn.colAlign : "center"
+                        onPicked: function (v) { page.setColumnProp("colAlign", v === "center" ? undefined : v); }
+                    }
+                    NumberField {
+                        visible: page.inColumns && !page.selectedElement
+                        language: texts
+                        label: page.tr("Column width")
+                        from: 10
+                        to: 400
+                        value: page.selectedColumn && page.selectedColumn.colWidth ? page.selectedColumn.colWidth : 100
+                        automatic: !page.selectedColumn || !page.selectedColumn.colWidth
+                        onEdited: function (v) { page.setColumnProp("colWidth", v); }
+                        onCleared: page.setColumnProp("colWidth", undefined)
+                    }
+                    NumberField {
+                        visible: page.inColumns && !page.selectedElement && page.selectedPlace.col > 0
+                        language: texts
+                        label: page.tr("Space before this column")
+                        to: 80
+                        value: page.selectedColumn && page.selectedColumn.colGap !== undefined ? page.selectedColumn.colGap : page.currentSurface === "full" ? 12 : 8
+                        automatic: !page.selectedColumn || page.selectedColumn.colGap === undefined
+                        onEdited: function (v) { page.setColumnProp("colGap", v); }
+                        onCleared: page.setColumnProp("colGap", undefined)
+                    }
+
                     // A block
                     RowLayout {
                         visible: !!page.selectedElement
@@ -706,6 +814,24 @@ KCM.AbstractKCM {
                         IconAction { text: page.tr("Move later"); icon.name: texts.isRtl ? "go-previous-symbolic" : "go-next-symbolic"; onClicked: page.step(1) }
                         IconAction { text: page.tr("Duplicate"); icon.name: "edit-copy-symbolic"; onClicked: page.duplicateItem(page.selectedSection, page.selectedIndex) }
                         IconAction { text: page.tr("Delete"); icon.name: "edit-delete-symbolic"; onClicked: page.removeItem(page.selectedSection, page.selectedIndex) }
+                    }
+                    RowLayout {
+                        visible: !!page.selectedElement && Registry.takesAlign(page.selectedElement.type)
+                        spacing: 0
+                        Segments {
+                            label: page.tr("Text position in its box")
+                            model: page.alignModel
+                            value: page.styleValue("align", "")
+                            onPicked: function (v) { page.setStyle("align", v); }
+                        }
+                        IconAction {
+                            Layout.alignment: Qt.AlignBottom
+                            text: page.tr("Back to automatic")
+                            icon.name: "edit-reset-symbolic"
+                            enabled: page.styleValue("align", "") !== ""
+                            opacity: enabled ? 1 : 0.25
+                            onClicked: page.setStyle("align", undefined)
+                        }
                     }
                     Repeater {
                         model: page.inspectorProps
@@ -769,6 +895,17 @@ KCM.AbstractKCM {
                         visible: !!page.selectedElement
                         level: 4
                         text: page.tr("Exact placement")
+                    }
+                    NumberField {
+                        visible: !!page.selectedElement
+                        language: texts
+                        label: page.tr("Box width")
+                        from: 10
+                        to: 500
+                        value: page.styleValue("width", 120)
+                        automatic: page.styleValue("width", undefined) === undefined
+                        onEdited: function (v) { page.setStyle("width", v); }
+                        onCleared: page.setStyle("width", undefined)
                     }
                     Repeater {
                         model: [
@@ -901,6 +1038,7 @@ KCM.AbstractKCM {
             }
         }
 
+        }
         // The block being dragged
         Rectangle {
             visible: !!canvas.drag

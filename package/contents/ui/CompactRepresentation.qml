@@ -14,10 +14,13 @@ Item {
 
     readonly property string surface: plasmoid.formFactor === PlasmaCore.Types.Vertical ? "panelVertical" : "panelHorizontal"
     readonly property var layout: layoutDoc && layoutDoc.surfaces ? layoutDoc.surfaces[surface] : ({ "sections": [] })
-    readonly property real padH: surface === "panelVertical"
+    property bool card: false
+    property bool art: true
+    // The card brings its own edges.
+    readonly property real padH: card ? 0 : surface === "panelVertical"
         ? (tokens ? Math.max(1, Math.round(tokens.gap("s") * 0.5)) : 2)
         : (tokens ? Math.max(4, Math.round(tokens.gap("m") * 0.9)) : 6)
-    readonly property real padV: tokens ? Math.max(2, Math.round(tokens.gap("s") * 0.8)) : 4
+    readonly property real padV: card ? 0 : tokens ? Math.max(2, Math.round(tokens.gap("s") * 0.8)) : 4
     readonly property bool invalid: !prayerState || prayerState.isValid === false
     readonly property bool hasContent: {
         var sections = layout && layout.sections ? layout.sections : [];
@@ -29,9 +32,9 @@ Item {
         return false;
     }
 
-    Layout.preferredWidth: Math.ceil(Math.max(surfaceView.implicitWidth, fallbackText.implicitWidth) + padH * 2)
+    Layout.preferredWidth: Math.ceil((hasContent ? strip.implicitWidth : fallbackText.implicitWidth) + padH * 2)
     Layout.minimumWidth: Layout.preferredWidth
-    Layout.preferredHeight: Math.ceil(Math.max(surfaceView.implicitHeight, fallbackText.implicitHeight) + padV * 2)
+    Layout.preferredHeight: Math.ceil((hasContent ? strip.implicitHeight : fallbackText.implicitHeight) + padV * 2)
     Layout.minimumHeight: Layout.preferredHeight
     implicitWidth: Layout.preferredWidth
     implicitHeight: Layout.preferredHeight
@@ -47,19 +50,17 @@ Item {
         textFormat: Text.PlainText
     }
 
-    SurfaceView {
-        id: surfaceView
+    PanelStrip {
+        id: strip
         visible: compactRoot.hasContent
-        anchors.centerIn: parent
-        width: implicitWidth
-        constraintWidth: compactRoot.width
-        fitHeight: compactRoot.surface === "panelHorizontal" ? compactRoot.height : 0
+        anchors.fill: parent
         surface: compactRoot.surface
         layout: compactRoot.layout
         prayerState: compactRoot.prayerState
         tokens: compactRoot.tokens
         l10n: compactRoot.l10n
-        compact: true
+        card: compactRoot.card
+        art: compactRoot.art
     }
 
     MouseArea {

@@ -1,7 +1,7 @@
 .pragma library
 .import "ElementRegistry.js" as Registry
 
-var NAMES = ["nextPrayer", "minimal", "allPrayers", "hero"];
+var NAMES = ["nextPrayer", "minimal", "allPrayers", "hero", "sideBySide"];
 var DEFAULT_PRESET = "nextPrayer";
 
 function item(type, props, fit) {
@@ -174,11 +174,60 @@ function hero() {
     };
 }
 
+// Rows stacked beside one tall block.
+function column(col, row) {
+    row.band = 1;
+    row.col = col;
+    return row;
+}
+
+function sideBySide() {
+    var lines = function (size) {
+        return [
+            column(0, section("row", "start", "s", [
+                item("next.name", { size: size, emphasis: "primary", showTomorrowHint: false }),
+                item("next.time", { size: size, emphasis: "primary" })
+            ])),
+            column(0, section("row", "start", "s", [
+                item("countdown", { format: "short", prefix: true, size: size === "s" ? "xs" : "s", emphasis: "accent" })
+            ]))
+        ];
+    };
+    return {
+        panelHorizontal: {
+            sections: lines("s").concat([
+                column(1, section("row", "center", "s", [item("next.icon", { size: "m" })]))
+            ])
+        },
+        panelVertical: minimal().panelVertical,
+        full: {
+            sections: [
+                column(0, section("row", "start", "s", [
+                    item("next.name", { size: "xl", emphasis: "primary", showTomorrowHint: true })
+                ])),
+                column(0, section("row", "start", "s", [
+                    item("countdown", { format: "long", prefix: true, size: "m", emphasis: "muted" })
+                ])),
+                column(1, section("row", "center", "s", [
+                    item("progress", { variant: "ring", thickness: "m", showPercent: false, size: "xl" })
+                ])),
+                section("row", "stretch", "s", [
+                    item("prayer.list", { orientation: "vertical", content: "iconNameTime", showSunrise: true, highlightNext: true, size: "m" })
+                ]),
+                section("row", "stretch", "s", [
+                    item("dua", { size: "s", emphasis: "muted", showSource: true })
+                ])
+            ]
+        }
+    };
+}
+
 var BUILDERS = {
     nextPrayer: nextPrayer,
     minimal: minimal,
     allPrayers: allPrayers,
-    hero: hero
+    hero: hero,
+    sideBySide: sideBySide
 };
 
 function list() {

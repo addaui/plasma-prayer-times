@@ -1,7 +1,10 @@
 import QtQuick
 import QtQuick.Layouts
+import "code/Bands.js" as Bands
+import "code/ElementRegistry.js" as Registry
 
-// Renders one surface layout (panelHorizontal, panelVertical, or full).
+// Renders one surface layout (panelHorizontal, panelVertical, or full): bands
+// below each other, each with one or more columns of rows.
 ColumnLayout {
     id: surfaceRoot
 
@@ -19,13 +22,14 @@ ColumnLayout {
 
     readonly property bool isRtl: l10n ? l10n.isRtl : false
     readonly property var sections: layout && layout.sections ? layout.sections : []
+    readonly property var bands: Bands.group(sections)
 
     LayoutMirroring.enabled: isRtl
     LayoutMirroring.childrenInherit: true
-    readonly property real normalSpacing: layout && layout.spacing !== undefined ? tokens.gap(layout.spacing) : compact ? tokens.gap("xs") : tokens.gap("m")
-    // Naskh line boxes are mostly air. In a thin panel, let the boxes overlap
-    // so that the letters, rather than the boxes, fit the height.
-    spacing: {
+    readonly property real normalSpacing: !tokens ? 0 : layout && layout.spacing !== undefined ? tokens.gap(layout.spacing) : compact ? tokens.gap("xs") : tokens.gap("m")
+
+    // Space between lines, less than none when they must fit a thin panel.
+    function spacingFor(repeater, limit) {
         var lines = 0;
         var sum = 0;
         for (var i = 0; i < repeater.count; i++) {
@@ -35,30 +39,56 @@ ColumnLayout {
                 sum += line.implicitHeight;
             }
         }
-        if (fitHeight <= 0 || lines < 2 || sum + normalSpacing * (lines - 1) <= fitHeight) {
+        if (limit <= 0 || lines < 2 || sum + normalSpacing * (lines - 1) <= limit) {
             return normalSpacing;
         }
         var average = sum / lines;
-        return Math.round(Math.max(-average * 0.4, Math.min(normalSpacing, (fitHeight + average * 0.3 - sum) / (lines - 1))));
+        return Math.round(Math.max(-average * 0.4, Math.min(normalSpacing, (limit + average * 0.3 - sum) / (lines - 1))));
+    }
+    // Columns with words or wide elements share the free space; icons keep to themselves.
+    function growsInBand(rows) {
+        return rows.some(function (r) {
+            return sections[r].align === "stretch" || sections[r].items.some(function (item) {
+                var manifest = Registry.get(item.type);
+                return Registry.isText(item.type) || (manifest && manifest.fillWidth && !(item.type === "progress" && item.props.variant === "ring"));
+            });
+        });
     }
 
+    spacing: spacingFor(bandRepeater, fitHeight)
+
     Repeater {
-        id: repeater
-        model: surfaceRoot.sections
-        SectionView {
+        id: bandRepeater
+        model: surfaceRoot.bands
+        RowLayout {
+            id: band
             required property var modelData
-            required property int index
-            sectionIndex: index
-            editor: surfaceRoot.editor
-            Layout.topMargin: modelData.before ? surfaceRoot.tokens.gap(modelData.before) : 0
+            readonly property bool shared: modelData.columns.length > 1
+            readonly property bool isEmpty: surfaceRoot.sections.slice(modelData.first, modelData.last + 1).every(function (s) { return s.items.length === 0; })
+            visible: !isEmpty
             Layout.fillWidth: true
-            section: modelData
-            surface: surfaceRoot.surface
-            prayerState: surfaceRoot.prayerState
-            tokens: surfaceRoot.tokens
-            l10n: surfaceRoot.l10n
-            compact: surfaceRoot.compact
-            availableWidth: surfaceRoot.constraintWidth > 0 ? surfaceRoot.constraintWidth : surfaceRoot.width
+            spacing: 0
+
+            Repeater {
+                model: band.modelData.columns
+                SectionStack {
+                    required property var modelData
+                    required property int index
+                    readonly property var head: surfaceRoot.sections[modelData[0]] || ({})
+                    readonly property bool grows: !band.shared || (!head.colWidth && !surfaceRoot.compact && surfaceRoot.growsInBand(modelData))
+                    owner: surfaceRoot
+                    rows: modelData
+                    shared: band.shared
+                    fitHeight: surfaceRoot.bands.length === 1 ? surfaceRoot.fitHeight : 0
+                    visible: hasContent
+                    Layout.fillWidth: grows
+                    Layout.preferredWidth: head.colWidth ? surfaceRoot.tokens.gap(head.colWidth) : -1
+                    Layout.minimumWidth: head.colWidth ? Layout.preferredWidth : band.shared && !grows ? implicitWidth : 0
+                    Layout.maximumWidth: head.colWidth ? Layout.preferredWidth : Number.POSITIVE_INFINITY
+                    Layout.leftMargin: index === 0 ? 0 : head.colGap !== undefined ? surfaceRoot.tokens.gap(head.colGap) : surfaceRoot.tokens.gap(surfaceRoot.compact ? "m" : "l")
+                    Layout.alignment: head.colAlign === "start" ? Qt.AlignTop : head.colAlign === "end" ? Qt.AlignBottom : Qt.AlignVCenter
+                }
+            }
         }
     }
 }

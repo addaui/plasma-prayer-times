@@ -11,7 +11,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const base = resolve(root, "package/contents/ui/code");
 const Registry = loadQmlJs(resolve(base, "ElementRegistry.js"));
 const Presets = loadQmlJs(resolve(base, "Presets.js"), { Registry });
-const LayoutModel = loadQmlJs(resolve(base, "LayoutModel.js"), { Registry, Presets });
+const Bands = loadQmlJs(resolve(base, "Bands.js"));
+const LayoutModel = loadQmlJs(resolve(base, "LayoutModel.js"), { Registry, Presets, Bands });
 const ThemePresets = loadQmlJs(resolve(base, "ThemePresets.js"));
 const Ar = loadQmlJs(resolve(base, "L10nAr.js"));
 const En = loadQmlJs(resolve(base, "L10nEn.js"));
@@ -62,8 +63,8 @@ test("registry: 14 elements, existing components, complete manifests and transla
 
 test("presets: every item exists, every prop is valid, and all surfaces are present", () => {
     const names = Presets.list();
-    assert.deepEqual(names, ["nextPrayer", "minimal", "allPrayers", "hero"]);
-    assert.deepEqual(Presets.list(), ["nextPrayer", "minimal", "allPrayers", "hero"]);
+    assert.deepEqual(names, ["nextPrayer", "minimal", "allPrayers", "hero", "sideBySide"]);
+    assert.deepEqual(Presets.list(), ["nextPrayer", "minimal", "allPrayers", "hero", "sideBySide"]);
     for (const name of names) {
         const surfaces = Presets.get(name);
         assert.deepEqual(Object.keys(surfaces).sort(), [...SURFACES].sort(), name);
