@@ -38,9 +38,14 @@ QtObject {
     readonly property string requestedFont: appearance && appearance.fontFamily ? String(appearance.fontFamily) : ""
     readonly property bool customFontAvailable: requestedFont.length > 0 && installedFamilies.indexOf(requestedFont) >= 0
     readonly property string fontFamily: customFontAvailable ? requestedFont
-        : language === "ar" ? bundledArabicFamily : bundledFamily
+        : naskh ? bundledArabicFamily : bundledFamily
+    // Persian has Vazirmatn, its own face. Hindi and Chinese letters come from the system's fonts.
+    readonly property bool naskh: language === "ar" || language === "ur"
+    // Arabic quoted in another language, such as a dua.
+    readonly property string arabicFamily: customFontAvailable && naskh ? requestedFont : bundledArabicFamily
+    readonly property real arabicScale: arabicFamily === bundledArabicFamily ? 1.14 / textScale : 1
     // Naskh letters are small for their point size; even them out with Vazirmatn.
-    readonly property real textScale: !customFontAvailable && language === "ar" ? 1.14 : 1.0
+    readonly property real textScale: !customFontAvailable && naskh ? 1.14 : 1.0
     // Used for the large prayer name only; a custom font replaces both families.
     readonly property string displayFamily: customFontAvailable ? requestedFont : bundledDisplayFamily
 

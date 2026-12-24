@@ -3,6 +3,7 @@
 var id = "ar";
 var nativeName = "العربية";
 var direction = "rtl";
+var nativeDigits = true;
 
 var strings = {
     title: "مواقيت الصلاة",
@@ -10,13 +11,12 @@ var strings = {
     timeRemaining: "الوقت المتبقي",
     entered: "دخل وقت {prayer}",
     now: "الآن",
-    until: "حتى",
-    inPrefix: "بعد ",
+    untilTime: "حتى {time}",
+    inTime: "بعد {duration}",
     ago: "قبل {duration}",
     tomorrow: "غدًا",
     defaultLocation: "مكة المكرمة",
     myLocation: "موقعي",
-    hijriSuffix: "هـ",
     am: "ص",
     pm: "م",
     dateSeparator: "، ",
@@ -76,7 +76,7 @@ var strings = {
 
     "group.prayer": "الصلاة",
     "group.time": "الوقت",
-        "group.meta": "التواريخ والمكان",
+    "group.meta": "التواريخ والمكان",
     "group.visual": "نصوص وزخارف",
 
     "el.nextIcon": "أيقونة الصلاة",
@@ -155,6 +155,15 @@ var strings = {
     "opt.crescent": "هلال"
 };
 
+var formats = {
+    time: "{t} {ap}",
+    date: "{d} {m} {y}",
+    weekdayDate: "{w}، {date}",
+    hijri: "{d} {m} {y} هـ",
+    hijriMonth: "{m} {y} هـ",
+    percent: "{n}%"
+};
+
 function hourPart(n, digits) {
     if (n === 1) return "ساعة";
     if (n === 2) return "ساعتين";
@@ -174,7 +183,7 @@ function formatHM(hours, minutes, short, digits) {
         // Under an hour there is room for the real word; abbreviate only pairs.
         if (hours === 0) return minutes > 0 ? minutePart(minutes, digits) : digits(0) + " دقيقة";
         if (minutes === 0) return hourPart(hours, digits);
-        return digits(hours) + " س " + digits(minutes) + " د";
+        return digits(hours) + "\u00a0س " + digits(minutes) + "\u00a0د";
     }
     var parts = [];
     if (hours > 0) parts.push(hourPart(hours, digits));

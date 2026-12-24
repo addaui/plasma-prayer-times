@@ -41,3 +41,13 @@ test("localized names and labels", () => {
     assert.equal(C.name(null, "ar"), "");
     assert.equal(C.label(null, "en"), "");
 });
+
+test("City names in the other languages", () => {
+    const makkah = C.CITIES.find(c => c.id === "makkah");
+    assert.equal(C.label(makkah, "tr"), "Mekke, Suudi Arabistan");
+    assert.equal(C.label(makkah, "zh"), "麦加，沙特阿拉伯");
+    assert.equal(C.name(C.CITIES.find(c => c.id === "lagos"), "fr"), "Lagos");
+    for (const lang of ["fa", "ur", "hi", "zh"]) {
+        for (const c of C.CITIES) assert.ok(!/[a-z]/i.test(C.label(c, lang)), `${lang} ${c.id}`);
+    }
+});

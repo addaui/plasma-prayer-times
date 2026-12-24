@@ -8,6 +8,12 @@ const base = resolve(dirname(fileURLToPath(import.meta.url)), "../package/conten
 const Ar = loadQmlJs(resolve(base, "L10nAr.js"));
 const En = loadQmlJs(resolve(base, "L10nEn.js"));
 const L10n = loadQmlJs(resolve(base, "L10n.js"), { Ar, En });
+// Numbers stay with their unit through a no-break space, which reads as a space.
+const make = L10n.make;
+L10n.make = (...args) => {
+    const l = make(...args), wait = l.countdown;
+    return { ...l, countdown: (...a) => wait(...a).replace(/\u00a0/g, " ") };
+};
 
 const at = (h, m) => new Date(2026, 11, 23, h, m, 0, 0).getTime();
 const fake = (remainingMin, extra = {}) => ({
@@ -20,16 +26,18 @@ const fake = (remainingMin, extra = {}) => ({
 });
 
 test("Follow System resolution and fallbacks", () => {
-    assert.equal(L10n.resolveLanguage("system", ["fr-FR", "ar-SA"]), "ar");
+    assert.equal(L10n.resolveLanguage("system", ["de-DE", "ar-SA"]), "ar");
+    assert.equal(L10n.resolveLanguage("system", ["zh-Hans-CN"]), "zh");
     assert.equal(L10n.resolveLanguage("system", ["en-GB"]), "en");
-    assert.equal(L10n.resolveLanguage("system", ["fr-FR"]), "en");
+    assert.equal(L10n.resolveLanguage("system", ["fr-FR"]), "fr");
+    assert.equal(L10n.resolveLanguage("system", ["de-DE"]), "en");
     assert.equal(L10n.resolveLanguage("system", []), "en");
     assert.equal(L10n.resolveLanguage("system", "de_DE:ar_EG"), "ar");
     assert.equal(L10n.resolveLanguage("ar", ["en-US"]), "ar");
     assert.equal(L10n.resolveLanguage("en", ["ar-SA"]), "en");
     assert.equal(L10n.resolveLanguage("unknown", ["ar"]), "ar");
     const supported = L10n.supported();
-    assert.deepEqual(supported.map(x => x.id).sort(), ["ar", "en"]);
+    assert.deepEqual(supported.map(x => x.id).sort(), ["ar", "en", "es", "fa", "fr", "hi", "id", "tr", "ur", "zh"]);
     assert.equal(supported.find(x => x.id === "ar").nativeName, "العربية");
 });
 
@@ -155,4 +163,43 @@ test("percent and unknown keys", () => {
     assert.equal(L10n.make("en", "auto", false).percent(0.5), "50%");
     assert.equal(ar.t("does.not.exist"), "does.not.exist");
     assert.equal(ar.digits("0123456789"), "٠١٢٣٤٥٦٧٨٩");
+});
+
+test("Every language has every text, with the same placeholders", () => {
+    const holes = s => (s.match(/\{\w+\}/g) || []).sort().join();
+    for (const cat of L10n.CATALOGS) {
+        assert.deepEqual(Object.keys(cat.strings).sort(), Object.keys(En.strings).sort(), cat.id);
+        for (const [key, text] of Object.entries(En.strings)) {
+            const own = cat.strings[key];
+            if (Array.isArray(text)) {
+                assert.equal(own.length, text.length, `${cat.id} ${key}`);
+                assert.ok(own.every(x => x.length > 0), `${cat.id} ${key}`);
+            } else {
+                assert.ok(own.length > 0, `${cat.id} ${key}`);
+                assert.equal(holes(own), holes(text), `${cat.id} ${key}`);
+            }
+        }
+        for (const key of Object.keys(En.formats)) assert.equal(holes(cat.formats[key]), holes(En.formats[key]), `${cat.id} ${key}`);
+    }
+});
+
+test("Times, waits and dates follow each language's own order", () => {
+    const make = id => L10n.make(id, "auto", false);
+    const day = new Date(2026, 11, 24, 15, 24).getTime();
+    assert.equal(make("zh").countdown(fake(83), "short", true), "1小时23分后");
+    assert.equal(make("zh").gregorian(day, "full"), "2026年12月24日 星期四");
+    assert.equal(make("zh").time(day), "下午3:24");
+    assert.equal(make("tr").countdown(fake(60), "long", true), "1 saat sonra");
+    assert.equal(make("tr").percent(0.5), "%50");
+    assert.equal(make("fr").countdown(fake(61), "long", true), "dans 1 heure et 1 minute");
+    assert.equal(make("es").gregorian(day, "date"), "24 de diciembre de 2026");
+    assert.equal(make("fa").clock(day), "۳:۲۴");
+    assert.equal(make("ur").clock(day), "3:24");
+    assert.equal(L10n.make("ur", "arabic", false).clock(day), "۳:۲۴");
+    assert.equal(L10n.make("fa", "western", false).clock(day), "3:24");
+    for (const { id } of L10n.supported()) {
+        for (const format of ["short", "long", "clock", "until", "minutes"]) {
+            assert.ok(!/[{}]|undefined/.test(make(id).countdown(fake(83), format, true) + make(id).countdownSample(format, true)), `${id} ${format}`);
+        }
+    }
 });

@@ -39,19 +39,11 @@ SceneBase {
                 Layout.alignment: Qt.AlignBaseline
             }
             Item { Layout.fillWidth: true }
-            SceneText {
-                id: waitLabel
+            SceneWait {
                 scene: root
                 size: 17
-                TextMetrics {
-                    id: longWait
-                    font: waitLabel.font
-                    text: root.shownWait
-                }
-                // The long wording when it fits beside the time, else the short one.
-                readonly property real room: root.width - 48 * root.unit - timeLabel.implicitWidth
+                room: root.width - 48 * root.unit - timeLabel.implicitWidth
                     - (root.shownTomorrow ? tomorrowLabel.implicitWidth : 0) - header.spacing * 3
-                text: longWait.advanceWidth <= room ? root.shownWait : root.waitText("short")
                 font.weight: Font.DemiBold
                 color: root.tokens.accentColor
                 Layout.alignment: Qt.AlignBaseline

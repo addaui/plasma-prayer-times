@@ -13,6 +13,9 @@ Item {
     readonly property bool valid: !!l10n && !!prayerState && prayerState.isValid && !!prayerState.next
     readonly property string displayText: valid ? l10n.countdown(prayerState, format, prefix) : "—"
 
+    property alias wrapMode: label.wrapMode
+    property alias fontSizeMode: label.fontSizeMode
+    property alias horizontalAlignment: label.horizontalAlignment
     implicitWidth: label.implicitWidth
     implicitHeight: label.implicitHeight
     baselineOffset: label.y + label.baselineOffset

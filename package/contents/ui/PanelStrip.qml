@@ -44,8 +44,8 @@ Item {
     readonly property real tileSize: !tile ? 0 : vertical ? Math.max(0, Math.min(44, width - (inset + pad) * 2)) : Math.max(0, height - (inset + paddingEdge + 2) * 2)
     readonly property real tileSpace: tile ? tileSize + 7 : 0
 
-    implicitWidth: Math.ceil(view.implicitWidth * view.scale + inset * 2 + (vertical ? pad * 2 : (tile ? tileEnd + tileSpace : pad + lineSpace) + pad))
-    implicitHeight: Math.ceil(view.implicitHeight + inset * 2 + (vertical ? (tile ? tileEnd + tileSpace : ends) + ends : 0))
+    implicitWidth: Math.ceil(view.implicitWidth * (vertical ? 1 : view.scale) + inset * 2 + (vertical ? pad * 2 : (tile ? tileEnd + tileSpace : pad + lineSpace) + pad))
+    implicitHeight: Math.ceil(view.implicitHeight * (vertical ? view.scale : 1) + inset * 2 + (vertical ? (tile ? tileEnd + tileSpace : ends) + ends : 0))
 
     ThemeTokens {
         id: cardTokens
@@ -132,12 +132,14 @@ Item {
         x: !strip.vertical && strip.card
             ? (strip.isRtl ? strip.inset + strip.pad - slack : strip.width - width - strip.inset - strip.pad + slack)
             : (strip.width - width) / 2
-        y: strip.vertical && strip.card ? strip.inset + (strip.tile ? strip.tileEnd + strip.tileSpace : strip.ends) : (strip.height - height) / 2
+        y: strip.vertical && strip.card ? strip.inset + (strip.tile ? strip.tileEnd + strip.tileSpace : strip.ends) : (strip.height - height * (strip.vertical ? scale : 1)) / 2
         width: implicitWidth
-        constraintWidth: strip.width
+        constraintWidth: strip.vertical ? strip.width - (strip.inset + strip.pad) * 2 : strip.width
         fitHeight: strip.vertical ? 0 : strip.height - strip.inset * 2 - (strip.card ? strip.paddingEdge * 2 : 0)
         // Two naskh line boxes are about 40% taller than their letters, which must stay on the card.
-        scale: strip.card && !strip.vertical && implicitHeight > 0 ? Math.max(0.3, Math.min(1, (strip.height - (strip.inset + strip.paddingEdge) * 2) / (implicitHeight * (strip.lines > 1 ? 0.74 : 0.85)))) : 1
+        scale: strip.vertical ? Math.max(0.4, Math.min(1, strip.width > 0 && implicitWidth > 0 ? (strip.width - (strip.inset + strip.pad) * 2) / implicitWidth : 1))
+            : strip.card && implicitHeight > 0 ? Math.max(0.3, Math.min(1, (strip.height - (strip.inset + strip.paddingEdge) * 2) / (implicitHeight * (strip.lines > 1 ? 0.74 : 0.85)))) : 1
+        transformOrigin: strip.vertical ? Item.Top : Item.Center
         surface: strip.surface
         layout: strip.layout
         prayerState: strip.prayerState

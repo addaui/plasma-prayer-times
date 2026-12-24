@@ -37,21 +37,31 @@ Item {
 
     readonly property bool known: element && Registry.has(element.type)
     readonly property bool hiddenByFit: element && element.fit === "hideTight" && tight
-    readonly property bool wantsFill: !boxWidth && (hugging || fillWidth || Registry.spreads(element)) || (element && Registry.has(element.type) && element.type === "divider")
+    readonly property bool wantsFill: !boxWidth && (yields || fillWidth || Registry.spreads(element)) || (element && Registry.has(element.type) && element.type === "divider")
 
     visible: known && !hiddenByFit
     readonly property bool hugging: Registry.hugs(element)
+    // These have a way to use less room: a dua wraps, a name gets smaller.
+    readonly property bool yields: hugging || surface === "full" && !!element && element.type === "next.name"
     // In a row that fills the width, a hugging box stands where its words would.
     readonly property int hugSide: !hugging || !fillWidth ? 0 : style.align === "center" ? Qt.AlignHCenter : style.align === "end" ? Qt.AlignRight : Qt.AlignLeft
     readonly property real boxWidth: style.width ? tokens.gap(style.width) : 0
-    implicitWidth: !visible || !loader.item ? 0 : boxWidth > 0 ? boxWidth : loader.item.implicitWidth
+    implicitWidth: !visible || !loader.item ? 0 : boxWidth > 0 ? boxWidth : narrow ? Math.min(loader.item.implicitWidth, availableWidth) : loader.item.implicitWidth
+    // A side panel is narrow: "12:21 PM" and "10h 14m" take two lines there.
+    // A single word cannot break, so it gets smaller by itself. Chinese breaks anywhere.
+    readonly property bool narrow: surface === "panelVertical" && availableWidth > 0 && !!element && Registry.takesAlign(element.type) && element.type !== "dua"
+    readonly property bool wraps: narrow && !!loader.item && (loader.item.text === undefined || /[\s\u3000-\u9fff]/.test(loader.item.text))
     implicitHeight: visible && loader.item ? loader.item.implicitHeight : 0
+    // What it cannot do without: a dua wraps, a name gets smaller, a drawing adapts.
+    readonly property real leastWidth: !visible ? 0 : boxWidth > 0 ? boxWidth : !element ? 0
+        : element.type === "dua" ? Math.min(implicitWidth, tokens.gap(110)) : element.type === "next.name" ? implicitWidth * 0.8
+        : element.type === "prayer.list" || Registry.isText(element.type) ? implicitWidth : 0
     baselineOffset: loader.item ? loader.item.baselineOffset : 0
     // The trailing element keeps its size; the leading one shrinks first.
     Layout.minimumWidth: placement === "end" ? implicitWidth : 0
     Layout.fillWidth: wantsFill
     // It may give way to its neighbours, but never grows past its words.
-    Layout.maximumWidth: hugging && !boxWidth ? implicitWidth : Number.POSITIVE_INFINITY
+    Layout.maximumWidth: !boxWidth && (hugging || yields && !fillWidth && !Registry.spreads(element)) ? implicitWidth : Number.POSITIVE_INFINITY
     Layout.alignment: {
         if (direction === "row") {
             return Qt.AlignVCenter;
@@ -99,6 +109,30 @@ Item {
         property: "l10n"
         value: host.l10n
         when: loader.item !== null
+    }
+    Binding {
+        target: loader.item
+        property: "wrapMode"
+        value: Text.WordWrap
+        when: loader.item !== null && host.wraps
+    }
+    Binding {
+        target: loader.item
+        property: "horizontalAlignment"
+        value: Text.AlignHCenter
+        when: loader.item !== null && host.narrow && !host.style.align
+    }
+    Binding {
+        target: loader.item
+        property: "fontSizeMode"
+        value: host.wraps ? Text.FixedSize : Text.HorizontalFit
+        when: loader.item !== null && host.narrow
+    }
+    Binding {
+        target: loader.item
+        property: "minimumPixelSize"
+        value: 6
+        when: loader.item !== null && host.narrow && !host.wraps
     }
     Binding {
         target: loader.item

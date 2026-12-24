@@ -66,7 +66,7 @@ KCM.AbstractKCM {
     }
     readonly property var previewState: PreviewState.make()
     readonly property string widgetLanguage: L10n.resolveLanguage(cfg_languageMode, texts.uiLanguages)
-    readonly property string previewLanguage: !otherLanguage ? widgetLanguage : widgetLanguage === "ar" ? "en" : "ar"
+    readonly property string previewLanguage: !otherLanguage ? widgetLanguage : L10n.isRtl(widgetLanguage) ? "en" : "ar"
     readonly property var l10n: L10n.make(previewLanguage, cfg_digitStyle, cfg_use24Hour)
     readonly property var names: L10n.make(texts.lang, "auto", false) // names of blocks and options
 
@@ -530,7 +530,7 @@ KCM.AbstractKCM {
                 }
                 QQC2.ToolButton {
                     Layout.alignment: Qt.AlignRight
-                    text: page.previewLanguage === "ar" ? "ع" : "En"
+                    text: page.previewLanguage === "ar" ? "ع" : page.previewLanguage.charAt(0).toUpperCase() + page.previewLanguage.slice(1)
                     checkable: true
                     checked: page.otherLanguage
                     onToggled: page.otherLanguage = checked

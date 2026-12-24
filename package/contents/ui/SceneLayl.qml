@@ -193,13 +193,18 @@ SceneBase {
                         scene: root
                         anchors.left: parent.left
                         anchors.leftMargin: 8 * root.unit
+                        anchors.right: cellTime.left
+                        anchors.rightMargin: 4 * root.unit
                         anchors.verticalCenter: parent.verticalCenter
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: 9
                         size: 17
                         text: root.nameOf(cell.modelData.id)
                         font.weight: cell.lit ? Font.Bold : Font.Medium
                         color: cell.ink
                     }
                     SceneText {
+                        id: cellTime
                         scene: root
                         anchors.right: parent.right
                         anchors.rightMargin: 8 * root.unit

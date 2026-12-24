@@ -10,13 +10,12 @@ var strings = {
     timeRemaining: "Time remaining",
     entered: "{prayer} time has entered",
     now: "Now",
-    until: "until",
-    inPrefix: "in ",
+    untilTime: "until {time}",
+    inTime: "in {duration}",
     ago: "{duration} ago",
     tomorrow: "tomorrow",
     defaultLocation: "Makkah",
     myLocation: "My location",
-    hijriSuffix: "AH",
     am: "AM",
     pm: "PM",
     dateSeparator: ", ",
@@ -76,7 +75,7 @@ var strings = {
 
     "group.prayer": "Prayer",
     "group.time": "Time",
-        "group.meta": "Dates & place",
+    "group.meta": "Dates & place",
     "group.visual": "Text & decoration",
 
     "el.nextIcon": "Prayer icon",
@@ -155,11 +154,20 @@ var strings = {
     "opt.crescent": "Crescent"
 };
 
+var formats = {
+    time: "{t} {ap}",
+    date: "{d} {m} {y}",
+    weekdayDate: "{w}, {date}",
+    hijri: "{d} {m} {y} AH",
+    hijriMonth: "{m} {y} AH",
+    percent: "{n}%"
+};
+
 function plural(n, one, other, digits) {
     return digits(n) + " " + (n === 1 ? one : other);
 }
 
-// Returns the duration without a leading "in". Used by L10n.js.
+// Returns the duration without the word "in". Used by L10n.js.
 function formatHM(hours, minutes, short, digits) {
     var parts = [];
     if (hours > 0) {

@@ -1,6 +1,6 @@
 # AGENTS.md — Prayer Times Plasma widget
 
-Offline prayer-times widget for **KDE Plasma 6** (`org.addaui.prayertimes`), currently **v0.11.0**, installed for the current user. It is a pure QML + JavaScript KPackage: `package/` is the installable widget, `README.md` describes user-facing behavior, and `docs/DEVELOPMENT.md` is the deep engineering guide.
+Offline prayer-times widget for **KDE Plasma 6** (`org.addaui.prayertimes`), currently **v0.12.0**, installed for the current user. It is a pure QML + JavaScript KPackage: `package/` is the installable widget, `README.md` describes user-facing behavior, and `docs/DEVELOPMENT.md` is the deep engineering guide.
 
 ## Read the right reference before changing code
 
@@ -15,13 +15,18 @@ Offline prayer-times widget for **KDE Plasma 6** (`org.addaui.prayertimes`), cur
 Fedora 45, KDE Plasma 6.8.4, Qt 6.12.1, Wayland. Qt tools live in `/usr/lib64/qt6/bin` and are **not on `PATH`**: `qml`, `qmltestrunner`, `qmllint`. `plasmawindowed` and `kpackagetool6` are on `PATH`; `plasmoidviewer` is not installed. This is a local git repository with no remote yet. Qt logs go to the journal unless `QT_FORCE_STDERR_LOGGING=1` is set, so an empty stderr proves nothing.
 
 ```bash
-# Node unit tests (57)
+# Node unit tests (60)
 node --test tests/*.test.mjs
 
 # QML tests (50)
 for t in tst_engine tst_layout_page tst_notification tst_general_page tst_scenes; do
   QT_QPA_PLATFORM=offscreen /usr/lib64/qt6/bin/qmltestrunner -input tests/qml/$t.qml &
 done; wait
+
+# Every language in every theme, layout and size, and every settings page.
+# Prints text that is cut off, overlaps, leaves its card or gets too small.
+for l in ar en id es fr tr fa ur hi zh; do echo $l; done | QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 \
+  xargs -P 5 -I{} sh -c '/usr/lib64/qt6/bin/qml tests/qml/LanguageSweep.qml -- {}; /usr/lib64/qt6/bin/qml tests/qml/SettingsSweep.qml -- {}'
 
 # Install / upgrade the widget for the current user
 ./scripts/install.sh
@@ -75,7 +80,7 @@ Standalone/offscreen runs may print `ComboBox: Binding loop detected for propert
 - **Icons:** prayer glyphs, ornaments and `app.svg` are original solid shapes on a 24px grid, each with its own silhouette; check them at 18px. UI actions use Breeze icons. The sun path (`elements/SunArc.qml`) is the popup's only decoration, except in themes with a `scene`. In a scene, never draw a pattern behind text: art and small text get separate areas (Rawshan was replaced for breaking this). Do not add badges or watermarks.
 - **Do not touch the user's panel config or the older unrelated “Salaat Prayer Times” widget.** `scripts/install.sh` only installs/upgrades this package; the user adds or removes the widget.
 - **Stay Plasma 6.0+ compatible.** `X-Plasma-API-Minimum-Version` is `6.0`; avoid hard dependencies on APIs newer than Qt 6.6 without a runtime guard. Never import Union; use standard Plasma/Kirigami components and semantic tokens so Union styling is inherited automatically.
-- **Settings are bilingual.** Every text on a settings page goes through `tr("English text")` and needs an Arabic entry in `code/SettingsText.js`; a test finds missing and unused ones. No `i18n()`. Names of blocks and options come from `L10n`.
+- **Settings are translated.** Every text on a settings page goes through `tr("English text")` and needs an entry in every `code/Settings*.js`; a test finds missing and unused ones. No `i18n()`. Names of blocks and options come from `L10n`. Never translate a dua without a checked source: the other languages show the Arabic.
 - **No athan audio in the package.** The user chose not to download or bundle recordings; the athan plays a file they pick. Qt Multimedia is optional, so load it only through `AthanPlayer.qml` in a Loader.
 - **Duas are quoted exactly**, with their source, from the Quran or hadiths graded sahih or hasan. Check any new text against its source.
 - **Settings order:** on every page and panel, what affects the most comes first. Each setting has one home, and an option that would do nothing right now is hidden.
@@ -90,7 +95,7 @@ Standalone/offscreen runs may print `ComboBox: Binding loop detected for propert
 | Themes / fonts | `ThemeTokens.qml`, `FontBundle.qml`, `code/ThemePresets.js` |
 | Sun path | `elements/SunArc.qml`, `code/SunCurve.js` |
 | Themes with their own popup | `SceneBase.qml` (shared logic), `SceneSahar.qml` + `WallCanvas.qml`, `SceneFajr.qml` + `DawnCanvas.qml`, `SceneLayl.qml` + `DialCanvas.qml`, `SceneUfuq.qml` + `SkyCanvas.qml` + `code/Sky.js`, `SceneKhatt.qml`, `SceneZellij.qml` + `Rosette.qml` + `code/Khatam.js`, `SceneRows/SceneDates/SceneText.qml`, `ThemeSwatch.qml` |
-| Pure logic | `code/PrayerEngine.js`, `Hijri.js`, `HijriData.js`, `L10n*.js`, `LayoutModel.js`, `Presets.js`, `ElementRegistry.js`, `Notifications.js`, `CityPresets.js`, `PreviewState.js`, `LayoutEdit.js` (block moves, undo), `Bands.js` (rows in columns), `PanelLook.js` (panel card colors by time of day), `Duas.js`, `SettingsText.js` |
+| Pure logic | `code/PrayerEngine.js`, `Hijri.js`, `HijriData.js`, `L10n*.js`, `LayoutModel.js`, `Presets.js`, `ElementRegistry.js`, `Notifications.js`, `CityPresets.js`, `PreviewState.js`, `LayoutEdit.js` (block moves, undo), `Bands.js` (rows in columns), `PanelLook.js` (panel card colors by time of day), `Duas.js`, `SettingsText.js` + `Settings*.js` (one per language), `CityNames.js` |
 | Adhan wrapper | `code/Adhan.js` (generated by `scripts/vendor-adhan.mjs` from `vendor/adhan.umd.min.js`) |
 | Settings pages | `ui/config/configGeneral.qml`, `configLayout.qml`, `configAppearance.qml`, `configReminders.qml`; parts: `BlockCanvas.qml`, `Pane.qml`, `Desk.qml`, `Segments.qml`, `NumberField.qml`, `SaveStatus.qml`, `SettingsLanguage.qml` |
 | Schema / package | `contents/config/main.xml`, `config.qml`, `metadata.json` |

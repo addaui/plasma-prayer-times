@@ -27,7 +27,7 @@ TestCase {
         var ar = L10n.make("ar", "auto", false);
         compare(ar.time(state.next.time), "٥:٤٥ م");
         compare(ar.prayer("asr"), "العصر");
-        compare(ar.countdown(state, "short", true), "بعد ١ س ٤٥ د");
+        compare(ar.countdown(state, "short", true), "بعد ١\u00a0س ٤٥\u00a0د");
 
         var en = L10n.make("en", "auto", false);
         compare(en.time(state.next.time), "5:45 PM");

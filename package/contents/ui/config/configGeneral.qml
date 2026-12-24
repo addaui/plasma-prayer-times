@@ -31,16 +31,13 @@ KCM.SimpleKCM {
     property bool showAdjustments: false
 
     readonly property var names: L10n.make(texts.lang, "auto", false)
+    readonly property var languages: L10n.supported().map(function (l) { return { value: l.id, text: l.nativeName }; })
     readonly property var languageModel: [
-        { value: "system", text: tr("Follow the system ({language})", { language: L10n.resolveLanguage("system", texts.uiLanguages) === "ar" ? "العربية" : "English" }) },
-        { value: "ar", text: "العربية" },
-        { value: "en", text: "English" }
-    ]
+        { value: "system", text: tr("Follow the system ({language})", { language: L10n.catalogFor(L10n.resolveLanguage("system", texts.uiLanguages)).nativeName }) }
+    ].concat(languages)
     readonly property var settingsLanguageModel: [
-        { value: "widget", text: tr("Same as the widget") },
-        { value: "ar", text: "العربية" },
-        { value: "en", text: "English" }
-    ]
+        { value: "widget", text: tr("Same as the widget") }
+    ].concat(languages)
     readonly property var methodModel: {
         var out = [];
         for (var i = 0; i < PrayerEngine.METHODS.length; i++) {

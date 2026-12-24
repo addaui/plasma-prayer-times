@@ -46,6 +46,24 @@ TestCase {
         return hit;
     }
     // Moves with a real pointer from one item's middle to a point in another.
+    // Waits until no block has moved for a while: a fixed wait is too short on a busy computer.
+    function settle() {
+        var last = "", same = 0;
+        for (var i = 0; i < 100 && same < 4; i++) {
+            wait(20);
+            var now = places(page);
+            same = now === last ? same + 1 : 0;
+            last = now;
+        }
+    }
+    function places(item) {
+        var text = "";
+        for (var i = 0; i < item.children.length; i++) {
+            var child = item.children[i], at = child.mapToItem(testCase, 0, 0);
+            text += Math.round(at.x) + "," + Math.round(at.y) + "," + Math.round(child.width) + ";" + places(child);
+        }
+        return text;
+    }
     function drag(from, to, x, y) {
         var end = to.mapToItem(testCase, x, y);
         var start = from.mapToItem(testCase, from.width / 2, from.height / 2);
@@ -54,7 +72,7 @@ TestCase {
             mouseMove(testCase, start.x + (end.x - start.x) * i / 8, start.y + (end.y - start.y) * i / 8, 5, Qt.LeftButton);
         }
         mouseRelease(testCase, end.x, end.y);
-        wait(60);
+        settle();
     }
 
     readonly property string start: "next.icon,next.name,next.time,countdown"

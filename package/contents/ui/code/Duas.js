@@ -2,6 +2,7 @@
 
 // Duas from the Quran, and from hadiths graded sahih or hasan on HadeethEnc
 // (hadeethenc.com). The Arabic is quoted exactly; the English gives the meaning.
+// The other languages show the Arabic: a meaning needs a checked translation.
 
 function quran(ar, en, surahAr, surahEn, ref) {
     return { ar: ar, en: en, sourceAr: "سورة " + surahAr + "، " + ref.split(":")[1], sourceEn: "Quran " + ref + " (" + surahEn + ")" };
@@ -92,6 +93,12 @@ function orderFor(day) {
         order[j] = t;
     }
     return order;
+}
+
+function inLanguage(dua, lang) {
+    var english = lang === "en";
+    var rtl = lang === "ar" || lang === "fa" || lang === "ur";
+    return { text: english ? dua.en : dua.ar, source: rtl ? dua.sourceAr : dua.sourceEn, arabic: !english, rtl: rtl };
 }
 
 function forHour(ms) {

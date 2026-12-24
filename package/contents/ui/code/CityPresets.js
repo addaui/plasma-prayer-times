@@ -1,4 +1,5 @@
 .pragma library
+.import "CityNames.js" as CityNames
 
 // Offline city presets for the settings page. Coordinates are city centres;
 // prayer times still use the device's local time zone.
@@ -93,16 +94,21 @@ function name(city, language) {
     if (!city) {
         return "";
     }
-    return language === "ar" ? city.ar : city.en;
+    if (language === "ar") {
+        return city.ar;
+    }
+    var names = CityNames.NAMES[language];
+    return names && names.cities[city.id] || city.en;
 }
 
 function label(city, language) {
     if (!city) {
         return "";
     }
-    return language === "ar"
-        ? city.ar + "، " + city.countryAr
-        : city.en + ", " + city.countryEn;
+    var names = CityNames.NAMES[language];
+    var country = language === "ar" ? city.countryAr : names && names.countries[city.countryEn] || city.countryEn;
+    var comma = language === "zh" ? "，" : language === "ar" || language === "fa" || language === "ur" ? "، " : ", ";
+    return name(city, language) + comma + country;
 }
 
 function all() {

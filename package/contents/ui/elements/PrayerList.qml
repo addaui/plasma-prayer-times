@@ -72,12 +72,26 @@ Item {
     implicitWidth: horizontal ? horizontalRow.implicitWidth : verticalColumn.implicitWidth
     implicitHeight: horizontal ? horizontalRow.implicitHeight : verticalColumn.implicitHeight
 
-    // Horizontal strip
-    RowLayout {
+    // Horizontal strip; in a popup too narrow for it, two or three lines of cells
+    GridLayout {
         id: horizontalRow
         visible: root.horizontal
         width: root.width
-        spacing: root.tokens ? root.tokens.gap("m") : 8
+        columnSpacing: root.tokens ? root.tokens.gap("m") : 8
+        rowSpacing: root.tokens ? root.tokens.gap("s") : 4
+        columns: {
+            var count = Math.max(1, root.entries.length), sum = -columnSpacing, widest = 0;
+            for (var i = 0; i < children.length; i++) {
+                if (children[i].modelData !== undefined) {
+                    sum += children[i].implicitWidth + columnSpacing;
+                    widest = Math.max(widest, children[i].implicitWidth);
+                }
+            }
+            if (root.surface !== "full" || root.availableWidth <= 0 || sum <= root.availableWidth) {
+                return count;
+            }
+            return widest * 3 + columnSpacing * 2 <= root.availableWidth ? 3 : 2;
+        }
 
         Repeater {
             model: root.entries

@@ -218,9 +218,8 @@ test("Athan: only for chosen prayers that just began", () => {
     assert.equal(Notifications.athanFor(at("asr", 0), now, { ...o, file: "" }), "");
 });
 
-test("Settings: every text has an Arabic translation with the same placeholders", () => {
-    const L10n = { resolveLanguage: (m) => m };
-    const Text = loadQmlJs(code("SettingsText.js"), { L10n });
+test("Settings: every text is translated into every language with the same placeholders", () => {
+    const Text = loadQmlJs(code("SettingsText.js"));
     const files = readdirSync(resolve(ui, "config")).filter(f => f.endsWith(".qml")).map(f => resolve(ui, "config", f));
     const used = new Set();
     for (const f of files) {
@@ -233,12 +232,14 @@ test("Settings: every text has an Arabic translation with the same placeholders"
     for (const m of readFileSync(resolve(root, "package/contents/config/config.qml"), "utf8").matchAll(/translate\(model\.lang, ("[^"]*")/g)) used.add(JSON.parse(m[1]));
     assert.ok(used.size > 80);
     const holes = s => (s.match(/\{\w+\}/g) || []).sort().join();
-    const missing = [...used].filter(t => Text.AR[t] === undefined);
-    assert.deepEqual(missing, []);
-    for (const t of used) assert.equal(holes(Text.AR[t]), holes(t), t);
-    const unused = Object.keys(Text.AR).filter(t => !used.has(t));
-    assert.deepEqual(unused, []);
+    assert.equal(Object.keys(Text.TABLES).length, 9);
+    for (const [lang, table] of Object.entries(Text.TABLES)) {
+        assert.deepEqual([...used].filter(t => !table[t]), [], `missing in ${lang}`);
+        assert.deepEqual(Object.keys(table).filter(t => !used.has(t)), [], `unused in ${lang}`);
+        for (const t of used) assert.equal(holes(table[t]), holes(t), `${lang}: ${t}`);
+    }
     assert.equal(Text.translate("en", "Layout"), "Layout");
     assert.equal(Text.languageFor("widget", "ar", []), "ar");
     assert.equal(Text.languageFor("en", "ar", []), "en");
+    assert.equal(Text.languageFor("ur", "ar", []), "ur");
 });

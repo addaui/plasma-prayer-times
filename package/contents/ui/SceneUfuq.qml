@@ -59,6 +59,7 @@ SceneBase {
                     Layout.fillWidth: true
                     spacing: 8 * root.unit
                     SceneText {
+                        id: timeLabel
                         scene: root
                         size: 23
                         text: root.shownTime
@@ -67,10 +68,10 @@ SceneBase {
                         Layout.alignment: Qt.AlignBaseline
                     }
                     Item { Layout.fillWidth: true }
-                    SceneText {
+                    SceneWait {
                         scene: root
                         size: 17
-                        text: root.shownWait
+                        room: root.width - 60 * root.unit - timeLabel.implicitWidth
                         font.weight: Font.Medium
                         color: "#FFFFFF"
                         Layout.alignment: Qt.AlignBaseline

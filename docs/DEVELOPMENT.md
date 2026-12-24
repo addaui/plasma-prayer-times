@@ -2,7 +2,7 @@
 
 Deep reference for agents working in this repository. Start with [`AGENTS.md`](../AGENTS.md) for commands, rules, and the read order. This file explains how the pieces connect, the contracts and gotchas that are not obvious from the code, and the recipes for common changes.
 
-Last updated for **v0.11.0** (2026-12-24).
+Last updated for **v0.12.0** (2026-12-24).
 
 ## 1. What exists
 
@@ -95,7 +95,7 @@ All modules are QML JS libraries: first line `.pragma library`; imports use **`.
 
 - Umm al-Qura month-length table for **1356–1500 AH** generated from Node/ICU (`en-u-ca-islamic-umalqura`). `fromDate(dateMs, offsetDays)` converts a local civil date; positive offset advances the displayed Hijri date; out-of-range/invalid → `null`. Regenerate with `node scripts/generate-hijri-data.mjs` if the range must expand.
 
-### `L10n.js` + `L10nAr.js` + `L10nEn.js`
+### `L10n.js` + `L10n*.js` (one catalog per language)
 
 - `resolveLanguage(mode, uiLanguages)` — explicit `ar`/`en` wins; `system` matches the first supported base language; fallback English. `supported()` lists catalogs.
 - `make(lang, digitStyle, use24)` returns `{ lang, isRtl, digitStyle, use24, strings, t(key), prayer(id,{isJumuah,tomorrow,withTomorrowHint}), time(ms), countdown(state,format,prefix), countdownSample(format,prefix), percent(fraction), duration(minutes,short), template(key,replacements), hijri(hijri,style), gregorian(ms,style), status(state), digits(value) }`.
@@ -247,14 +247,16 @@ When adding an element: add `elements/X.qml`, register manifest in `ElementRegis
 **Add an element type**
 1. Create `package/contents/ui/elements/Name.qml` with root properties `element`, `prayerState`, `tokens`, `l10n`; read `element.props` with defaults. Use `tokens.fontPx/fontFamily/colorFor/gap/iconPx`, respect `l10n.isRtl`, use `elide`/lineHeight for text. `prayer.list` is the only component receiving `surface`/`availableWidth` (ElementHost binding).
 2. Add a manifest entry in `ElementRegistry.js` (`component: "Name.qml"`, `group`, `labelKey`, `defaultFit`, `props` with defaults and optional `visibleWhen`). `componentFor` adds the `elements/` prefix.
-3. Add `"el.*"` label and all prop/option labels to **both** `L10nEn.js` and `L10nAr.js`.
+3. Add `"el.*"` label and all prop/option labels to **every** `L10n*.js`.
 4. Add to `Presets.js` only if it belongs in a default preset; otherwise it appears automatically in the Add tab and the side panel. Update `layout.test.mjs` expectations if it asserts counts (it asserts 14 elements — update when adding).
 5. Test with `GalleryHarness` or `VisualHarness`, `node --test`, QML tests, reinstall.
 
 **Add a language**
-1. Copy `L10nEn.js` → `L10nXx.js`, translate `strings` (including notification/status/settings labels used by the widget) and implement `formatHM`.
-2. Import/register in `L10n.js` (`CATALOGS`), add tests in `l10n.test.mjs`; update `configGeneral.qml`'s `languageModel` if the switcher should offer it (currently system/ar/en).
-3. Verify RTL/LTR, numerals, prayer names, date names, countdown grammar, font coverage (both bundled fonts cover Arabic + Latin). Settings texts need a dictionary in `SettingsText.js` too.
+1. Copy `code/L10nTr.js` to `L10nXx.js` and translate it. `units` and `formats` hold plurals, word order and date order; `digitSet` and `nativeDigits` are for languages with their own digits.
+2. Copy `code/SettingsTr.js` to `SettingsXx.js` and translate the values. The keys stay English.
+3. Register both, in `L10n.js` (`CATALOGS`) and `SettingsText.js` (`TABLES`), and add city names to `CityNames.js` where they differ from English. For a right-to-left language, also see `CityPresets.label()` and `Duas.inLanguage()`.
+4. If the bundled fonts lack the script, the system's fonts are used; see `ThemeTokens.naskh` for languages that want the naskh face.
+5. Run the tests, then both sweeps for the new language.
 
 **Add or change a theme preset**
 Add an object to `ThemePresets.js` (`id`, `name`, `nameAr`, all color keys) and ensure `ThemeTokens` uses it. Keep contrast injections ≥ 4.5:1; add to tests if changed. Background behavior is in `FullRepresentation.qml` (theme gradient, plain, image). Presets are offered via `ThemePresets.list()` in Appearance.
@@ -278,6 +280,7 @@ Bump `KPlugin.Version` in `package/metadata.json`, update README version/what-wo
 - **v0.9:** Sahar, Fajr and Layl redrawn as scenes; block editor with side panel, exact values, undo and saved state; bilingual settings; user-chosen athan recording; dua block and reminders. Native QML was kept over a web view: QtWebEngine is a very large dependency and could not show the real renderer.
 - **v0.10:** rows in columns, kept as a flat list so older builds still open the layout; text position in the box; separate panes in the settings; optional panel card that follows the time of day.
 - **v0.11:** card padding (`panelPadding` at both ends of the card, `panelPaddingEdge` along its long edges, whichever way the panel runs); a dua is as wide as its text unless `width: "full"`; new Asr glyph; settings ordered by reach, rarely used adjustments folded away.
+- **v0.12:** ten languages. A row that is too wide for its popup gets smaller as a whole (`SectionView.shrink`, from each host's `leastWidth`); in a side panel, texts wrap (`ElementHost.wraps`). `tests/qml/LanguageSweep.qml` and `SettingsSweep.qml` find layout faults in every language.
 - The long-standing UX goals from the review: core glance (next prayer/time/countdown) stays obvious; preview uses the real renderer; settings avoid long forms; offline and private; Arabic typography (Reem Kufi and Vazirmatn) and RTL are first-class; no hard-coded Breeze colors; no Union imports.
 
 ## 11. Open work / next slices

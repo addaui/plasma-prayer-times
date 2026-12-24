@@ -217,8 +217,8 @@ PlasmoidItem {
 
     // ---- Duas ----
     function notifyDua(dua, titleKey) {
-        var arabic = l10n.lang === "ar";
-        sendNotification(l10n.t(titleKey), (arabic ? dua.ar : dua.en) + "\n" + (arabic ? dua.sourceAr : dua.sourceEn));
+        var words = Duas.inLanguage(dua, l10n.lang);
+        sendNotification(l10n.t(titleKey), words.text + "\n" + words.source);
     }
     function checkDua(previousMs, nowMs) {
         var dua = Duas.due(nowMs, previousMs, { enabled: cfg.duaEnabled, count: cfg.duaPerDay, from: cfg.duaFrom, to: cfg.duaTo });

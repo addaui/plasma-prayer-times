@@ -1,6 +1,6 @@
 # Prayer Times
 
-Offline prayer times for KDE Plasma 6, in Arabic and English. It shows the next prayer in the panel and the whole day in a popup, and you can rearrange both. Current version: **0.11.0**.
+Offline prayer times for KDE Plasma 6, in ten languages. It shows the next prayer in the panel and the whole day in a popup, and you can rearrange both. Current version: **0.12.0**.
 
 ## What it does
 
@@ -16,7 +16,7 @@ Offline prayer times for KDE Plasma 6, in Arabic and English. It shows the next 
 - **Layout editor.** Drag blocks into rows and columns for the taskbar, a side panel and the popup, with undo and a live preview. There are 14 blocks, among them the countdown, the sun's path, the prayer list, Hijri and Gregorian dates, and a dua that changes every hour.
 - **Athan** (off by default): plays a recording you choose from your computer. None is included. Needs Qt Multimedia.
 - **Reminders** (off by default): a notification at or before each prayer, and random duas during the day. The 24 duas come from the Quran and from hadiths graded sahih or hasan, each with its source.
-- **Arabic and English**, right to left and left to right. The settings can use another language than the widget.
+- **Ten languages**: Arabic, English, Chinese (simplified), French, Hindi, Indonesian, Persian, Spanish, Turkish and Urdu, each with its own digits, date order and writing direction. The settings can use another language than the widget. Duas appear in Arabic, with an English meaning when the widget is in English.
 
 Not included yet: iqamah times, a monthly timetable, and qibla.
 
@@ -55,7 +55,7 @@ If corrections produce an impossible timetable, such as Dhuhr after Asr, the wid
 
 ## Fonts
 
-Reem Kufi, Noto Naskh Arabic and Vazirmatn are included under the Open Font License. Any installed font can replace them. Thmanyah cannot be included because its [licence](https://font.thmanyah.com/licenses-en) forbids it; if you have the official files, install them and choose the font in Appearance.
+Reem Kufi, Noto Naskh Arabic and Vazirmatn are included under the Open Font License. Any installed font can replace them. Chinese and Hindi use your system's fonts, such as Noto Sans CJK and Noto Sans Devanagari. Thmanyah cannot be included because its [licence](https://font.thmanyah.com/licenses-en) forbids it; if you have the official files, install them and choose the font in Appearance.
 
 ## Development
 
@@ -66,7 +66,7 @@ plasmawindowed org.addaui.prayertimes                                          #
 ./scripts/package.sh                                                           # writes dist/*.plasmoid
 ```
 
-On Fedora the Qt tools are in `/usr/lib64/qt6/bin`. [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) explains the architecture and how to add a block, theme or language.
+On Fedora the Qt tools are in `/usr/lib64/qt6/bin`. [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) explains the architecture and how to add a block, theme or language. Corrections to the translations are welcome: apart from Arabic and English, they have not been checked by native speakers yet.
 
 ## Licence
 

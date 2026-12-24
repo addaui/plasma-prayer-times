@@ -39,7 +39,24 @@ Item {
 
     visible: !isEmpty
     implicitWidth: loader.item ? loader.item.implicitWidth : 0
-    implicitHeight: loader.item ? loader.item.implicitHeight : 0
+    implicitHeight: loader.item ? Math.ceil(loader.item.implicitHeight * shrink) : 0
+    // In a popup too narrow for its words, the row gets smaller as a whole.
+    readonly property real shrink: {
+        if (compact || width <= 1 || !loader.item) {
+            return 1;
+        }
+        var least = 0, count = 0, hosts = loader.item.children;
+        for (var i = 0; i < hosts.length; i++) {
+            if (hosts[i].leastWidth === undefined || !hosts[i].visible) {
+                continue;
+            }
+            var room = hosts[i].leastWidth + hosts[i].Layout.leftMargin + hosts[i].Layout.rightMargin;
+            least = isRow ? least + room : Math.max(least, room);
+            count++;
+        }
+        least += isRow ? Math.max(0, count - 1) * loader.item.spacing : 0;
+        return least > width ? Math.max(0.5, width / least) : 1;
+    }
     Layout.fillWidth: true
     Layout.preferredHeight: implicitHeight
 
@@ -94,12 +111,16 @@ Item {
         anchors.verticalCenter: root.isRow ? parent.verticalCenter : undefined
         anchors.top: root.isRow ? undefined : parent.top
         anchors.left: (root.align === "start" || root.spreads) ? parent.left : undefined
-        anchors.right: (root.align === "end" || root.spreads) ? parent.right : undefined
+        anchors.right: root.align === "end" || root.spreads && root.shrink === 1 ? parent.right : undefined
         anchors.horizontalCenter: root.align === "center" && !root.spreads ? parent.horizontalCenter : undefined
         Binding on width {
-            when: !root.compact && !root.spreads && root.width > 1 && loader.item !== null
-            value: loader.item ? Math.min(loader.item.implicitWidth, root.width) : 0
+            when: !root.compact && (!root.spreads || root.shrink < 1) && root.width > 1 && loader.item !== null
+            value: !loader.item ? 0 : root.spreads ? root.width / root.shrink : Math.min(loader.item.implicitWidth, root.width / root.shrink)
         }
+        scale: root.shrink
+        readonly property bool fromLeft: (root.align === "end" && !root.spreads) === (root.l10n ? root.l10n.isRtl : false)
+        transformOrigin: root.align === "center" && !root.spreads ? (root.isRow ? Item.Center : Item.Top)
+            : root.isRow ? (fromLeft ? Item.Left : Item.Right) : fromLeft ? Item.TopLeft : Item.TopRight
     }
 
     Component {

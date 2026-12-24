@@ -1,8 +1,16 @@
 .pragma library
 .import "L10nAr.js" as Ar
 .import "L10nEn.js" as En
+.import "L10nId.js" as Id
+.import "L10nEs.js" as Es
+.import "L10nFr.js" as Fr
+.import "L10nTr.js" as Tr
+.import "L10nFa.js" as Fa
+.import "L10nUr.js" as Ur
+.import "L10nHi.js" as Hi
+.import "L10nZh.js" as Zh
 
-var CATALOGS = [Ar, En];
+var CATALOGS = [Ar, En, Id, Es, Fr, Tr, Fa, Ur, Hi, Zh];
 var FALLBACK = "en";
 
 function catalogFor(lang) {
@@ -22,8 +30,16 @@ function supported() {
     return out;
 }
 
+function isSupported(lang) {
+    return CATALOGS.some(function (cat) { return cat.id === lang; });
+}
+
+function isRtl(lang) {
+    return catalogFor(lang).direction === "rtl";
+}
+
 function resolveLanguage(mode, uiLanguages) {
-    if (mode === "ar" || mode === "en") {
+    if (isSupported(mode)) {
         return mode;
     }
     var langs = [];
@@ -36,36 +52,61 @@ function resolveLanguage(mode, uiLanguages) {
     }
     for (var j = 0; j < langs.length; j++) {
         var base = langs[j].toLowerCase().split(/[-_.@]/)[0];
-        for (var k = 0; k < CATALOGS.length; k++) {
-            if (CATALOGS[k].id === base) {
-                return base;
-            }
+        if (isSupported(base)) {
+            return base;
         }
     }
     return FALLBACK;
 }
 
-function toArabicDigits(text) {
-    var arabic = "٠١٢٣٤٥٦٧٨٩";
+function convertDigits(text, set) {
     var out = "";
     for (var i = 0; i < text.length; i++) {
         var c = text.charAt(i);
         var code = c.charCodeAt(0);
-        out += (code >= 48 && code <= 57) ? arabic.charAt(code - 48) : c;
+        out += (code >= 48 && code <= 57) ? set.charAt(code - 48) : c;
     }
     return out;
+}
+
+function fill(pattern, values) {
+    return pattern.replace(/\{(\w+)\}/g, function (hole, name) {
+        return values[name] !== undefined ? String(values[name]) : hole;
+    });
+}
+
+// A duration in a catalog's units. Arabic and English bring their own rules.
+function formatUnits(units, hours, minutes, short, digits) {
+    var part = function (n, one, many) { return fill(n === 1 ? one : many, { n: digits(n) }); };
+    // A single part has room for the whole word; pairs are abbreviated.
+    if (short && hours > 0 && minutes > 0) {
+        return part(hours, units.hourShort, units.hourShort) + (units.joiner === "" ? "" : " ") + part(minutes, units.minuteShort, units.minuteShort);
+    }
+    var parts = [];
+    if (hours > 0) {
+        parts.push(part(hours, units.hour, units.hours));
+    }
+    if (minutes > 0 || hours === 0) {
+        parts.push(part(minutes, units.minute, units.minutes));
+    }
+    return parts.join(units.joiner);
 }
 
 function make(lang, digitStyle, use24) {
     var cat = catalogFor(lang);
     var style = digitStyle || "auto";
-    var arabicDigits = style === "arabic" || (style !== "western" && cat.id === "ar");
+    var arabicDigits = style === "arabic" || (style !== "western" && cat.nativeDigits === true);
     var use24 = !!use24;
+    var digitSet = cat.digitSet || "٠١٢٣٤٥٦٧٨٩";
     var strings = cat.strings;
+    var formats = cat.formats;
+    var formatHM = cat.formatHM || function (hours, minutes, short, digits) {
+        return formatUnits(cat.units, hours, minutes, short, digits);
+    };
 
     function digits(value) {
         var s = String(value);
-        return arabicDigits ? toArabicDigits(s) : s;
+        return arabicDigits ? convertDigits(s, digitSet) : s;
     }
 
     function pad2(n) {
@@ -106,7 +147,11 @@ function make(lang, digitStyle, use24) {
         if (h12 === 0) {
             h12 = 12;
         }
-        return digits(h12) + ":" + digits(pad2(m)) + " " + suffix;
+        return fill(formats.time, { t: digits(h12) + ":" + digits(pad2(m)), ap: suffix });
+    }
+
+    function wait(prefix, duration) {
+        return prefix ? template("inTime", { duration: duration }) : duration;
     }
 
     function countdown(state, format, prefix) {
@@ -120,16 +165,16 @@ function make(lang, digitStyle, use24) {
         case "clock":
             return digits(hours) + ":" + digits(pad2(minutes));
         case "until":
-            return t("until") + " " + time(state.next.time);
+            return template("untilTime", { time: time(state.next.time) });
         case "now":
             return t("now");
         case "minutes":
-            return (prefix ? t("inPrefix") : "") + cat.formatHM(0, total, false, digits);
+            return wait(prefix, formatHM(0, total, false, digits));
         case "long":
-            return (prefix ? t("inPrefix") : "") + cat.formatHM(hours, minutes, false, digits);
+            return wait(prefix, formatHM(hours, minutes, false, digits));
         case "short":
         default:
-            return (prefix ? t("inPrefix") : "") + cat.formatHM(hours, minutes, true, digits);
+            return wait(prefix, formatHM(hours, minutes, true, digits));
         }
     }
 
@@ -137,7 +182,7 @@ function make(lang, digitStyle, use24) {
         if (use24) {
             return digits("23") + ":" + digits("59");
         }
-        return digits("12") + ":" + digits("59") + " " + t("pm");
+        return fill(formats.time, { t: digits("12") + ":" + digits("59"), ap: t("pm") });
     }
 
     // A string at least as wide as any real countdown in this format.
@@ -147,16 +192,16 @@ function make(lang, digitStyle, use24) {
         case "clock":
             return digits("23") + ":" + digits("59");
         case "until":
-            return t("until") + " " + timeSample();
+            return template("untilTime", { time: timeSample() });
         case "now":
             return t("now");
         case "minutes":
-            return (prefix ? t("inPrefix") : "") + cat.formatHM(0, 1439, false, digits);
+            return wait(prefix, formatHM(0, 1439, false, digits));
         case "long":
-            return (prefix ? t("inPrefix") : "") + cat.formatHM(23, 59, false, digits);
+            return wait(prefix, formatHM(23, 59, false, digits));
         case "short":
         default:
-            return (prefix ? t("inPrefix") : "") + cat.formatHM(23, 59, true, digits);
+            return wait(prefix, formatHM(23, 59, true, digits));
         }
     }
 
@@ -167,37 +212,37 @@ function make(lang, digitStyle, use24) {
         var which = style || "long";
         var month = strings.hijriMonths[h.month - 1];
         if (which === "numeric") {
-            return digits(h.day) + "/" + digits(h.month) + "/" + digits(h.year);
+            return fill(formats.hijriNumeric || "{d}/{m}/{y}", { d: digits(h.day), m: digits(h.month), y: digits(h.year) });
         }
         if (which === "short") {
-            return month + " " + digits(h.year) + " " + t("hijriSuffix");
+            return fill(formats.hijriMonth, { m: digits(month), y: digits(h.year) });
         }
-        return digits(h.day) + " " + month + " " + digits(h.year) + " " + t("hijriSuffix");
+        return fill(formats.hijri, { d: digits(h.day), m: digits(month), y: digits(h.year) });
     }
 
     function gregorian(ms, style) {
         var which = style || "date";
         var d = new Date(ms);
         var weekday = strings.weekdays[d.getDay()];
-        var dateStr = digits(d.getDate()) + " " + strings.gregorianMonths[d.getMonth()] + " " + digits(d.getFullYear());
+        var dateStr = fill(formats.date, { d: digits(d.getDate()), m: digits(strings.gregorianMonths[d.getMonth()]), y: digits(d.getFullYear()) });
         if (which === "weekday") {
             return weekday;
         }
         if (which === "date") {
             return dateStr;
         }
-        return weekday + strings.dateSeparator + dateStr;
+        return fill(formats.weekdayDate, { w: weekday, date: dateStr });
     }
 
     function percent(fraction) {
         var clamped = Math.max(0, Math.min(1, Number(fraction) || 0));
-        return digits(Math.round(clamped * 100)) + "%";
+        return fill(formats.percent, { n: digits(Math.round(clamped * 100)) });
     }
 
     // Duration in minutes, e.g. "10 minutes" / "١٠ دقائق".
     function duration(minutes, short) {
         var n = Math.max(0, Math.round(Number(minutes) || 0));
-        return cat.formatHM(0, n, short === true, digits);
+        return formatHM(0, n, short === true, digits);
     }
 
     function template(key, replacements) {

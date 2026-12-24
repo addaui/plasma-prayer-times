@@ -290,8 +290,8 @@ KCM.SimpleKCM {
             text: page.tr("Show one now")
             onClicked: {
                 var dua = Duas.LIST[Math.floor(Math.random() * Duas.LIST.length)];
-                var arabic = page.widgetL10n.lang === "ar";
-                page.notify(page.widgetL10n.t("notify.duaTitle"), (arabic ? dua.ar : dua.en) + "\n" + (arabic ? dua.sourceAr : dua.sourceEn));
+                var words = Duas.inLanguage(dua, page.widgetL10n.lang);
+                page.notify(page.widgetL10n.t("notify.duaTitle"), words.text + "\n" + words.source);
             }
         }
         Note {
