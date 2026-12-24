@@ -103,7 +103,7 @@ All modules are QML JS libraries: first line `.pragma library`; imports use **`.
 - Digits: `digitStyle` is `auto` (Arabic uses Arabic-Indic, English Western), `arabic`, or `western`. Arabic AM/PM stays `ص/م` even with Western digits.
 - Each catalog is a module with `id`, `nativeName`, `direction`, `strings`, and `formatHM(hours, minutes, short, digits)` (plus helpers). Arabic handles singular/dual (`ساعتين`, `دقيقتين`)/3–10/11+.
 - Strings include widget labels, prayer names, Hijri/Gregorian months + weekdays, methods, element/prop/option labels for the Inspector, `notify.*`, and `status.*`.
-- **Adding a language:** create `L10nXx.js` implementing the same fields/functions, import it in `L10n.js`, append to `CATALOGS`, add it to `resolveLanguage` supported lookup automatically, and add tests. The language combo in `configGeneral.qml` is currently hard-coded to system/ar/en and must also be updated in `languageModel`.
+- **Adding a language:** see “Add a language” below.
 - Settings pages use `SettingsText.js` instead: a dictionary keyed by the English text, reached through `SettingsLanguage.qml` and each page's `tr()`. `config.qml` translates the page names the same way, from the applied settings.
 
 ### `Notifications.js`
@@ -226,7 +226,7 @@ Run everything from the repo root.
 
 | Command | Coverage |
 |---|---|
-| `node --test tests/*.test.mjs` (53 tests) | `hijri.test.mjs`: known dates, offset, range, invalid input. `l10n.test.mjs`: language resolution, time/digits, names/Jumu'ah/tomorrow, Arabic and English countdown grammar, status, date formatting, percent. `prayer-engine.test.mjs`: methods, exact Makkah 2026-12-23 times, boundaries, Jumu'ah, madhab/adjustments/Hijri offset, DST/date-line/polar, invalid configs. `notifications.test.mjs`: due events, thresholds, long jumps, before-midnight Fajr pre-reminder, localized text. `citypresets.test.mjs`: data validity, matching, localization. `layout.test.mjs`: registry manifests/translations/component files, presets, LayoutModel normalization/corruption/unknown preservation, conditional props, icon/licence/metadata assets, theme contrast. `editor.test.mjs`: block moves, undo, exact values, dua schedule, athan rules, settings translations. |
+| `node --test tests/*.test.mjs` (60 tests) | `hijri.test.mjs`: known dates, offset, range, invalid input. `l10n.test.mjs`: language resolution, time/digits, names/Jumu'ah/tomorrow, Arabic and English countdown grammar, status, date formatting, percent. `prayer-engine.test.mjs`: methods, exact Makkah 2026-12-23 times, boundaries, Jumu'ah, madhab/adjustments/Hijri offset, DST/date-line/polar, invalid configs. `notifications.test.mjs`: due events, thresholds, long jumps, before-midnight Fajr pre-reminder, localized text. `citypresets.test.mjs`: data validity, matching, localization. `layout.test.mjs`: registry manifests/translations/component files, presets, LayoutModel normalization/corruption/unknown preservation, conditional props, icon/licence/metadata assets, theme contrast. `editor.test.mjs`: block moves, undo, exact values, dua schedule, athan rules, settings translations. |
 | `QT_QPA_PLATFORM=offscreen /usr/lib64/qt6/bin/qmltestrunner -input tests/qml/tst_engine.qml` (4) | Adhan wrapper + engine + L10n + LayoutModel inside Qt's V4 QML JS engine. |
 | `... -input tests/qml/tst_layout_page.qml` (14) | The layout editor, with real mouse drags. |
 | `... -input tests/qml/tst_notification.qml` (4) | `org.kde.notification` type available/configured (does not call `sendEvent()`), event keys. |
