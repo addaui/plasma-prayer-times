@@ -37,6 +37,30 @@ Item {
         var from = prayerState.current.time;
         return shown.time <= prayerState.now ? 1 : Math.max(0, Math.min(1, (prayerState.now - from) / (shown.time - from)));
     }
+    // The same for drawings: it glides when someone points at a prayer, and
+    // starts over at once, not backwards, when the wait for a new one begins.
+    property real filled: 0
+    property string filledFor: ""
+    onElapsedChanged: {
+        var next = valid ? prayerState.next.id : "";
+        var fresh = next !== filledFor;
+        filledFor = next;
+        fill.stop();
+        if (ready && !fresh && motion > 0 && Math.abs(elapsed - filled) > 0.02) {
+            fill.from = filled;
+            fill.to = elapsed;
+            fill.start();
+        } else {
+            filled = elapsed;
+        }
+    }
+    NumberAnimation {
+        id: fill
+        target: base
+        property: "filled"
+        duration: base.motion * 2
+        easing.type: Easing.OutCubic
+    }
     readonly property string shownWait: waitText("long")
     function waitText(format) {
         if (!shown) {

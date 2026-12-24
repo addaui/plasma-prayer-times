@@ -106,6 +106,55 @@ TestCase {
         verify(!s.shownTomorrow, "pointing at the list means today's Fajr");
     }
 
+    function find(item, property) {
+        for (var i = 0; i < item.children.length; i++) {
+            var found = item.children[i][property] !== undefined ? item.children[i] : find(item.children[i], property);
+            if (found) {
+                return found;
+            }
+        }
+        return null;
+    }
+    function test_dial_crosses_midnight_smoothly() {
+        var card = make("layl", "en", stateAt(23, 59));
+        tryVerify(function () { return scene(card) !== null; });
+        var dial = find(scene(card), "toAngle");
+        verify(dial);
+        wait(scene(card).motion * 4);
+        var before = dial.toAngle - dial.nowAngle;
+        verify(before > 0 && before < Math.PI, "from midnight to Fajr: " + before);
+        card.prayerState = stateAt(24, 0);
+        for (var i = 0; i < 10; i++) {
+            fuzzyCompare(dial.toAngle - dial.nowAngle, before, 0.02, "the arc keeps its length");
+            wait(60);
+        }
+    }
+
+    function test_a_new_wait_starts_empty_data() {
+        return [{ tag: "zellij" }, { tag: "khatt" }];
+    }
+    function test_a_new_wait_starts_empty(row) {
+        // Asr is at 15:24 that day.
+        var card = make(row.tag, "en", stateAt(15, 23));
+        tryVerify(function () { return scene(card) !== null; });
+        var s = scene(card);
+        verify(s.filled > 0.95);
+        card.prayerState = stateAt(15, 26);
+        compare(s.prayerState.next.id, "maghrib");
+        verify(s.filled < 0.05, "starts over at once: " + s.filled);
+        // Pointing at a prayer that has passed still glides to full and back.
+        s.hoveredId = "dhuhr";
+        verify(s.filled < 0.5);
+        tryCompare(s, "filled", 1);
+        s.hoveredId = "";
+        verify(s.filled > 0.5);
+        tryVerify(function () { return s.filled < 0.05; });
+        // The clock's own ticks keep it up to date.
+        card.prayerState = stateAt(16, 30);
+        tryCompare(s, "filled", s.elapsed);
+        verify(s.filled > 0.4);
+    }
+
     function test_extra_height_does_not_change_natural_height_data() {
         return test_scenes_load_and_preview_data();
     }

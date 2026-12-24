@@ -41,11 +41,7 @@ SceneBase {
                 height: width
                 isRtl: root.isRtl
                 ink: root.glaze.ink
-                progress: root.elapsed
-                Behavior on progress {
-                    enabled: root.motion > 0
-                    NumberAnimation { duration: root.motion * 2; easing.type: Easing.OutCubic }
-                }
+                progress: root.filled
             }
             ColumnLayout {
                 anchors.left: parent.left

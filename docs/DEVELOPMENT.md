@@ -2,7 +2,7 @@
 
 Deep reference for agents working in this repository. Start with [`AGENTS.md`](../AGENTS.md) for commands, rules, and the read order. This file explains how the pieces connect, the contracts and gotchas that are not obvious from the code, and the recipes for common changes.
 
-Last updated for **v0.12.3** (2026-12-24).
+Last updated for **v0.12.4** (2026-12-24).
 
 ## 1. What exists
 

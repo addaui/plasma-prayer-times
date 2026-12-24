@@ -1,14 +1,16 @@
 import QtQuick
 import QtQuick.Window
 
-// One day of the widget in three themes, as numbered pictures for day.webp:
-//   QT_SCALE_FACTOR=1 qml docs/images/source/Day.qml -- /an/empty/folder
+// One day of the widget in three themes, as numbered pictures for day.webp.
+// Four at once, each drawing every fourth picture (0, 1, 2 and 3):
+//   QT_SCALE_FACTOR=1 qml docs/images/source/Day.qml -- 0 /an/empty/folder
 Window {
     id: page
-    property int frame: 0
+    property int frame: Number(Qt.application.arguments[Qt.application.arguments.length - 2])
     readonly property int step: 15 // minutes between two pictures
     readonly property int frames: 24 * 60 / step
-    readonly property int time: (4 * 60 + frame * step) % (24 * 60)
+    // Runs on into the next day: going back to 0:00 would send the sun back too.
+    readonly property int time: 4 * 60 + frame * step
     readonly property string folder: Qt.application.arguments[Qt.application.arguments.length - 1]
     visible: true
     width: 1120
@@ -33,13 +35,13 @@ Window {
         }
     }
     Timer {
-        interval: page.frame === 0 ? 2500 : 330
+        interval: page.frame < 4 ? 2500 : 1100 // long enough for the sun to arrive
         running: true
         repeat: true
         onTriggered: sheet.grabToImage(function (result) {
             result.saveToFile(page.folder + "/" + String(page.frame).padStart(3, "0") + ".png");
-            page.frame++;
-            if (page.frame === page.frames) {
+            page.frame += 4;
+            if (page.frame >= page.frames) {
                 Qt.quit();
             }
         })

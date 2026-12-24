@@ -1,5 +1,4 @@
 import QtQuick
-import org.kde.kirigami as Kirigami
 
 Item {
     id: root
@@ -61,9 +60,6 @@ Item {
             height: parent.height
             radius: height / 2
             color: root.ringAccentColor
-            Behavior on width {
-                NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
-            }
         }
     }
 

@@ -11,12 +11,14 @@ SceneBase {
     implicitHeight: Math.ceil(sky.implicitHeight + grid.implicitHeight + dates.implicitHeight + 34 * unit)
 
     readonly property real nowAngle: valid ? dial.angleOf(prayerState.now) : 0
-    readonly property real shownAngle: {
+    // From now to the shown prayer. Kept as a distance, because the angles
+    // themselves start over at midnight.
+    readonly property real shownSpan: {
         if (!shown) {
             return 0;
         }
-        var a = dial.angleOf(shown.time);
-        return shownTomorrow && a < nowAngle ? a + Math.PI * 2 : a;
+        var span = dial.angleOf(shown.time) - dial.angleOf(prayerState.now);
+        return shownTomorrow && span < 0 ? span + Math.PI * 2 : span;
     }
 
     ColumnLayout {
@@ -90,8 +92,9 @@ SceneBase {
                 thickness: 3 * root.unit
                 prayerState: root.prayerState
                 nowAngle: root.nowAngle
-                toAngle: root.shownAngle
-                Behavior on toAngle {
+                toAngle: root.nowAngle + span
+                property real span: root.shownSpan
+                Behavior on span {
                     enabled: root.motion > 0
                     NumberAnimation { duration: root.motion * 3; easing.type: Easing.OutCubic }
                 }

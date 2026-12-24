@@ -84,12 +84,8 @@ SceneBase {
                 anchors.left: name.left
                 y: 0
                 height: parent.height
-                width: name.width * root.elapsed
+                width: name.width * root.filled
                 clip: true
-                Behavior on width {
-                    enabled: root.motion > 0
-                    NumberAnimation { duration: root.motion * 2; easing.type: Easing.OutCubic }
-                }
                 Text {
                     anchors.left: parent.left
                     y: name.y
