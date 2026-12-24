@@ -12,6 +12,8 @@ var strings = {
     now: "الآن",
     until: "حتى",
     inPrefix: "بعد ",
+    ago: "قبل {duration}",
+    tomorrow: "غدًا",
     defaultLocation: "مكة المكرمة",
     myLocation: "موقعي",
     hijriSuffix: "هـ",

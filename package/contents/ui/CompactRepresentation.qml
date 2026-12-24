@@ -53,6 +53,7 @@ Item {
         anchors.centerIn: parent
         width: implicitWidth
         constraintWidth: compactRoot.width
+        fitHeight: compactRoot.surface === "panelHorizontal" ? compactRoot.height : 0
         surface: compactRoot.surface
         layout: compactRoot.layout
         prayerState: compactRoot.prayerState

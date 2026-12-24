@@ -1,0 +1,94 @@
+import QtQuick
+import "code/ThemePresets.js" as ThemePresets
+
+// The small picture of a theme in the Appearance page.
+Rectangle {
+    id: root
+    property var theme
+    property var prayerState
+    property string displayFamily: ""
+    readonly property string scene: theme && theme.scene ? theme.scene : ""
+
+    radius: 5
+    gradient: Gradient {
+        GradientStop { position: 0.0; color: root.theme.gradientTop }
+        GradientStop { position: 1.0; color: root.theme.gradientBottom }
+    }
+
+    Rectangle {
+        visible: root.scene === ""
+        anchors.centerIn: parent
+        width: parent.height * 0.42
+        height: width
+        radius: width / 2
+        color: root.theme.accent
+    }
+    Loader {
+        anchors.fill: parent
+        active: root.scene === "ufuq"
+        sourceComponent: SkyCanvas {
+            prayerState: root.prayerState
+            ms: root.prayerState.today.maghrib - 25 * 60000
+            isRtl: true
+            unit: height / 118
+            clearTop: 20
+            radius: root.radius
+            ground: root.theme.card
+        }
+    }
+    Loader {
+        anchors.fill: parent
+        active: root.scene === "khatt"
+        sourceComponent: Item {
+            Text {
+                id: word
+                anchors.centerIn: parent
+                text: "خط"
+                font.family: root.displayFamily
+                font.pixelSize: Math.round(parent.height * 0.72)
+                font.weight: Font.Medium
+                color: root.theme.text
+            }
+            Item {
+                anchors.right: word.right
+                width: word.width * 0.55
+                height: parent.height
+                clip: true
+                Text {
+                    anchors.right: parent.right
+                    y: word.y
+                    text: word.text
+                    font: word.font
+                    color: root.theme.accent
+                }
+            }
+        }
+    }
+    Loader {
+        anchors.fill: parent
+        anchors.margins: 4
+        active: root.scene === "zellij"
+        sourceComponent: Row {
+            spacing: 3
+            Repeater {
+                model: ["fajr", "dhuhr", "maghrib"]
+                Rectangle {
+                    required property string modelData
+                    required property int index
+                    readonly property var glaze: ThemePresets.glaze(modelData)
+                    width: (parent.width - 6) / 3
+                    height: parent.height
+                    radius: 4
+                    color: glaze.tile
+                    Rosette {
+                        anchors.centerIn: parent
+                        width: Math.min(parent.width, parent.height) - 6
+                        height: width
+                        ink: parent.glaze.ink
+                        progress: [1, 0.625, 0.25][parent.index]
+                    }
+                }
+            }
+        }
+    }
+}

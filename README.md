@@ -4,23 +4,26 @@ Offline prayer times for Plasma 6 with a schema-driven layout customizer, system
 
 - Plugin id: `org.addaui.prayertimes`
 - Category: Date and Time
-- Current test build: **0.7.0**
+- Current test build: **0.8.0**
 - Research notes: [`docs/research/2026-12-23-prayer-times-widget-research.md`](docs/research/2026-12-23-prayer-times-widget-research.md)
 - Design: [`docs/superpowers/specs/2026-12-23-prayer-times-widget-design.md`](docs/superpowers/specs/2026-12-23-prayer-times-widget-design.md)
 - Working on the code: [`AGENTS.md`](AGENTS.md) (commands, rules, finish checklist) and [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) (architecture, contracts, gotchas, recipes)
 
-## What works in 0.7.0
+## What works in 0.8.0
 
 - **Local calculation only** with [Adhan.js](https://github.com/batoulapps/adhan-js) 4.4.6 (MIT): 12 calculation methods, Shafi/Hanafi Asr, per-prayer minute adjustments, high-latitude polar-circle fallback, Hijri date with ±2 day offset, and transient “prayer has entered” state. No network at runtime.
 - **Panel + popup/desktop views** render from separate configurable layouts.
 - **Layout customizer** with presets (Next Prayer, Minimal, All Prayers, Hero), real live preview, width slider, preview-only language switch, palette, draggable chips and palette tokens, arrow/remove buttons, per-section direction/alignment/gap, and a manifest-generated inspector.
 - **13 elements**: next-prayer icon, name, time, countdown (short / clock / until / long / minutes), progress (sun path, bar or ring), prayer list/strip, labels, Hijri date, Gregorian date, location, custom text, ornaments, divider.
 - **Fonts**: the large prayer name is set in **Reem Kufi**, a geometric Kufic; other Arabic text uses **Noto Naskh Arabic**, and English text uses **Vazirmatn** because the naskh has no Latin letters. All three are bundled (OFL). Any installed family can replace them in Appearance; missing families fall back to the bundled fonts.
-- **Themes**: Follow system / Plasma (including Breeze + Union when you enable it) or custom presets: light **Sahar** and **Fajr**, dark **Layl** and **Rawshan**, with preset gradient, solid card, or custom image with dim overlay. Compact panels stay transparent; custom mode draws its own card in the full view.
+- **Themes**: Follow system / Plasma (including Breeze + Union when you enable it) or custom presets: light **Sahar** and **Fajr**, dark **Layl**, **Ufuq**, **Khatt** and **Zellij**, with preset gradient, solid card, or custom image with dim overlay. Compact panels stay transparent; custom mode draws its own card in the full view.
 - **Languages**: `Follow System` (resolved from system UI languages, English fallback), `العربية` (RTL), `English` (LTR). Widget content, prayer names, countdown grammar (Arabic singular/dual/plural), dates, digits, and preview switch. Layout direction follows the widget language, not the desktop.
 - **Prayer notifications** (off by default; enable in General): native KDE notifications when a prayer time enters (not sunrise) and an optional pre-reminder (0–60 minutes, default 10). Titles/bodies follow the widget language, use Jumu'ah on Friday, and use “Fajr tomorrow” after Isha. Notifications respect Do Not Disturb and are not sent retroactively; the widget must be running.
 - **Sun path**: the popup draws the sun at its real position for the day, from the actual sunrise and maghrib times. Each prayer is a dot on the curve, the stretch since the last prayer is lit, and the sun becomes an outline below the horizon.
-- **Rawshan theme**: the card becomes a carved Hejazi window screen lit from behind. The light stands where the sun is on the path and changes color from dawn rose to noon gold to sunset ember. At night the moon lights it, in its Hijri phase and at its approximate height; a young moon sets early and leaves the screen dim.
+- **Themes with their own popup**: these replace the popup layout with a complete design. Point at any prayer to preview it. Appearance → "Use this theme's own design" switches back to your layout in the theme's colors.
+  - **Ufuq** (horizon): a landscape that follows the real time, with dawn, day, dusk and stars, the moon in its Hijri phase, and a town whose windows light up at Maghrib. Lanterns hang between the minarets in Ramadan.
+  - **Khatt** (script): the prayer's name fills the card, and its letters fill with color as the wait passes.
+  - **Zellij** (tilework): a bright tile for the next prayer with a rosette that fills petal by petal; each prayer has its own color.
 - **Glyphs**: six original solid prayer glyphs, each with its own silhouette so they stay distinct at panel size. Ornaments: app badge, eight-point star, mihrab arch, crescent.
 - **Resilient states**: invalid calculation settings show an explained error card with an “Open settings” button (and the same reason in the panel tooltip); an empty layout shows an empty-state card instead of a blank widget.
 - **Friendlier General settings**: choose from 55 offline city presets instead of typing coordinates; custom coordinates/label live under **Advanced**. Adjustments and notification details are collapsed until needed, so the page reads as Language → Location → Calculation → Display → Adjustments → Notifications. City coordinates matching a preset display the localized city name in the widget.
@@ -87,7 +90,7 @@ Right-click the widget → **Configure Prayer Times…**. Settings has three pag
 ### Appearance
 
 - Font (bundled Reem Kufi + Noto Naskh Arabic (Vazirmatn in English), or any installed family), text scale 85–130%. Choosing a font replaces all bundled families.
-- Color source: Follow system / Plasma theme or Custom. Theme cards select Sahar/Fajr/Layl/Rawshan and switch to custom automatically.
+- Color source: Follow system / Plasma theme or Custom. Theme cards select Sahar/Fajr/Layl/Ufuq/Khatt/Zellij and switch to custom automatically.
 - Custom background: preset gradient, solid card, or image with a dim overlay. The preview updates live.
 
 ### Using Thmanyah
@@ -153,6 +156,6 @@ Visual checks used during development:
 /usr/lib64/qt6/bin/qml tests/qml/GalleryHarness.qml    # every element type/variant
 ```
 
-`tests/` (45 Node tests + 21 QML tests) covers: engine outputs for Makkah 2026-12-23, midnight/after-Isha boundaries, Jumu'ah, madhab/adjustments/Hijri offset, invalid locations/times, DST/date-line/polar cities, Arabic countdown grammar, Follow System resolution, manifest/catalog completeness, presets, layout normalization/corruption, theme contrast, notification due-events (at-time, pre-reminder, long jumps, tomorrow's Fajr before midnight, localized text), bundled icon/licence/metadata checks, conditional-prop visibility, city preset lookup/localization, QML engine smoke, customizer page logic (add/drop/move/preset/remove/surface switching/preview language/external reload/inspector move), and General page city/coordinate logic.
+`tests/` (46 Node tests + 32 QML tests) covers: engine outputs for Makkah 2026-12-23, midnight/after-Isha boundaries, Jumu'ah, madhab/adjustments/Hijri offset, invalid locations/times, DST/date-line/polar cities, Arabic countdown grammar, Follow System resolution, manifest/catalog completeness, presets, layout normalization/corruption, theme contrast, notification due-events (at-time, pre-reminder, long jumps, tomorrow's Fajr before midnight, localized text), bundled icon/licence/metadata checks, conditional-prop visibility, city preset lookup/localization, QML engine smoke, customizer page logic (add/drop/move/preset/remove/surface switching/preview language/external reload/inspector move), and General page city/coordinate logic.
 
 Adhan.js and font notices are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). This project is GPL-3.0-or-later; see [`LICENSE`](LICENSE).

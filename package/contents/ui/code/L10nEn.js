@@ -12,6 +12,8 @@ var strings = {
     now: "Now",
     until: "until",
     inPrefix: "in ",
+    ago: "{duration} ago",
+    tomorrow: "tomorrow",
     defaultLocation: "Makkah",
     myLocation: "My location",
     hijriSuffix: "AH",

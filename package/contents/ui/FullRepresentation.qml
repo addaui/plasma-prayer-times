@@ -25,7 +25,7 @@ Item {
         }
         return count;
     }
-    readonly property bool empty: !invalid && itemCount === 0
+    readonly property bool empty: !invalid && itemCount === 0 && !sceneMode
     readonly property bool statusMode: invalid || empty
     readonly property string errorKey: {
         var code = invalid && prayerState ? prayerState.error : "";
@@ -55,23 +55,17 @@ Item {
         return path.charAt(0) === "/" ? "file://" + path : path;
     }
     readonly property bool useThemeGradient: drawBackground && tokens && tokens.custom && tokens.backgroundMode === "theme"
-    // Set by the sun path element so a drawn backdrop knows where the light is.
-    property Item sunArc: null
-    function registerSunArc(arc) {
-        sunArc = arc;
-    }
-    function unregisterSunArc(arc) {
-        if (sunArc === arc) {
-            sunArc = null;
-        }
-    }
-    onNaturalHeightChanged: rawshan.refresh()
+    // Themes with a scene draw the whole popup instead of the user's layout.
+    readonly property string scene: tokens ? tokens.scene : ""
+    // Lets a harness show a pointed-at prayer without a pointer.
+    property string sceneHover: ""
+    readonly property bool sceneMode: scene.length > 0 && !invalid
     readonly property bool isRtl: l10n ? l10n.isRtl : false
     readonly property real pad: tokens ? tokens.cardPadding : 18
     readonly property real uiScale: tokens ? tokens.scale : 1
     readonly property real statusWidth: Math.max(minWidth, Math.round(330 * uiScale))
-    readonly property real naturalWidth: statusMode ? statusWidth : Math.ceil(surfaceView.implicitWidth + pad * 2)
-    readonly property real naturalHeight: statusMode ? Math.ceil(Math.max(minHeight, statusColumn.implicitHeight + pad * 2)) : Math.ceil(surfaceView.implicitHeight + pad * 2)
+    readonly property real naturalWidth: statusMode ? statusWidth : sceneMode ? Math.ceil(sceneLoader.implicitWidth) : Math.ceil(surfaceView.implicitWidth + pad * 2)
+    readonly property real naturalHeight: statusMode ? Math.ceil(Math.max(minHeight, statusColumn.implicitHeight + pad * 2)) : sceneMode ? Math.ceil(sceneLoader.implicitHeight) : Math.ceil(surfaceView.implicitHeight + pad * 2)
     readonly property real minWidth: Math.round(280 * uiScale)
     readonly property real minHeight: Math.round(140 * uiScale)
 
@@ -93,7 +87,7 @@ Item {
         visible: fullRoot.drawBackground
         radius: fullRoot.tokens ? fullRoot.tokens.cardRadius : 14
         color: fullRoot.tokens ? fullRoot.tokens.cardColor : "transparent"
-        border.width: fullRoot.tokens && (fullRoot.preview || fullRoot.tokens.custom) ? 1 : 0
+        border.width: !fullRoot.sceneMode && fullRoot.tokens && (fullRoot.preview || fullRoot.tokens.custom) ? 1 : 0
         border.color: fullRoot.tokens ? fullRoot.tokens.borderColor : "transparent"
 
         Rectangle {
@@ -105,18 +99,6 @@ Item {
                 GradientStop { position: 0.0; color: fullRoot.tokens ? fullRoot.tokens.gradientTopColor : "white" }
                 GradientStop { position: 1.0; color: fullRoot.tokens ? fullRoot.tokens.gradientBottomColor : "white" }
             }
-        }
-
-        RawshanBackdrop {
-            id: rawshan
-            anchors.fill: parent
-            anchors.margins: parent.border.width
-            visible: fullRoot.useThemeGradient && fullRoot.tokens.scene === "rawshan"
-            prayerState: fullRoot.prayerState
-            sunArc: fullRoot.sunArc
-            isRtl: fullRoot.isRtl
-            tile: Math.round(34 * fullRoot.uiScale)
-            radius: parent.radius - parent.border.width
         }
 
         // ShadowedImage because clip does not follow rounded corners.
@@ -138,9 +120,44 @@ Item {
         }
     }
 
+    Loader {
+        id: sceneLoader
+        anchors.fill: parent
+        active: fullRoot.sceneMode
+        sourceComponent: fullRoot.scene === "ufuq" ? ufuqScene : fullRoot.scene === "khatt" ? khattScene : zellijScene
+    }
+    Component {
+        id: ufuqScene
+        SceneUfuq {
+            prayerState: fullRoot.prayerState
+            tokens: fullRoot.tokens
+            l10n: fullRoot.l10n
+            hoveredId: fullRoot.sceneHover
+            cardRadius: background.radius
+        }
+    }
+    Component {
+        id: khattScene
+        SceneKhatt {
+            prayerState: fullRoot.prayerState
+            tokens: fullRoot.tokens
+            l10n: fullRoot.l10n
+            hoveredId: fullRoot.sceneHover
+        }
+    }
+    Component {
+        id: zellijScene
+        SceneZellij {
+            prayerState: fullRoot.prayerState
+            tokens: fullRoot.tokens
+            l10n: fullRoot.l10n
+            hoveredId: fullRoot.sceneHover
+        }
+    }
+
     SurfaceView {
         id: surfaceView
-        visible: !fullRoot.statusMode
+        visible: !fullRoot.statusMode && !fullRoot.sceneMode
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right

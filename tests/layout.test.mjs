@@ -257,8 +257,8 @@ test("bundled icons and applet metadata are complete", () => {
 
 test("theme presets have accessible token contrasts", () => {
     const list = ThemePresets.list();
-    assert.equal(list.length, 4);
-    assert.deepEqual(list.map(t => t.id), ["sahar", "fajr", "layl", "rawshan"], "two light, two dark");
+    assert.deepEqual(list.map(t => t.id), ["sahar", "fajr", "layl", "ufuq", "khatt", "zellij"]);
+    assert.equal(ThemePresets.get("rawshan").id, "ufuq", "a replaced theme still resolves for saved settings");
     assert.equal(ThemePresets.get("nur").id, "nur", "a retired theme still resolves for saved settings");
     const luminance = hex => {
         const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -277,6 +277,10 @@ test("theme presets have accessible token contrasts", () => {
             assert.ok(contrast(theme[key], theme.card) >= 4.5, `${theme.id}.${key} contrast ${contrast(theme[key], theme.card).toFixed(2)}`);
         }
         assert.ok(contrast(theme.onAccent, theme.accent) >= 4.5, `${theme.id}.onAccent contrast`);
+    }
+    for (const id of ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"]) {
+        const glaze = ThemePresets.glaze(id);
+        assert.ok(contrast(glaze.ink, glaze.tile) >= 7, `${id} tile contrast`);
     }
     assert.equal(ThemePresets.get("nope").id, "sahar");
     assert.equal(ThemePresets.DEFAULT_ID, "sahar");

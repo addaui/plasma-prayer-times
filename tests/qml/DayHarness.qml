@@ -7,7 +7,7 @@ import "../../package/contents/ui/code/PrayerEngine.js" as PrayerEngine
 
 // The popup at different moments of the day, plus presets and awkward widths.
 // System colors by default; pass a theme id to see a custom theme:
-//   qml tests/qml/DayHarness.qml -- rawshan
+//   qml tests/qml/DayHarness.qml -- layl
 QQC2.ApplicationWindow {
     id: win
     visible: true

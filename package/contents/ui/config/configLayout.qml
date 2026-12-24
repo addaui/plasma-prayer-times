@@ -9,6 +9,7 @@ import "../code/ElementRegistry.js" as Registry
 import "../code/Presets.js" as Presets
 import "../code/L10n.js" as L10n
 import "../code/PreviewState.js" as PreviewState
+import "../code/ThemePresets.js" as ThemePresets
 
 KCM.SimpleKCM {
     id: page
@@ -23,6 +24,7 @@ KCM.SimpleKCM {
     property real cfg_fontScale: 1.0
     property string cfg_colorSource: "system"
     property string cfg_customTheme: "sahar"
+    property bool cfg_themeLayout: true
     property string cfg_backgroundMode: "theme"
     property string cfg_backgroundImage: ""
     property real cfg_backgroundDim: 0.45
@@ -37,6 +39,11 @@ KCM.SimpleKCM {
     property int selectedIndex: -1
     property bool internalChange: false
 
+    // The theme that replaces the popup layout with its own design, if any.
+    readonly property var sceneTheme: {
+        var theme = ThemePresets.get(cfg_customTheme);
+        return cfg_colorSource === "custom" && cfg_backgroundMode === "theme" && cfg_themeLayout && theme.scene ? theme : null;
+    }
     readonly property var previewState: PreviewState.make()
     readonly property var uiLanguages: {
         var loc = Qt.locale();
@@ -54,6 +61,7 @@ KCM.SimpleKCM {
         fontScale: cfg_fontScale,
         colorSource: cfg_colorSource,
         customTheme: cfg_customTheme,
+        themeLayout: false, // this page edits the layout, so always show it
         backgroundMode: cfg_backgroundMode,
         backgroundImage: cfg_backgroundImage,
         backgroundDim: cfg_backgroundDim
@@ -480,6 +488,13 @@ KCM.SimpleKCM {
                 }
             }
             Item { Layout.fillWidth: true }
+        }
+
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            visible: page.currentSurface === "full" && page.sceneTheme !== null
+            type: Kirigami.MessageType.Information
+            text: page.sceneTheme ? "The " + page.sceneTheme.name + " theme draws its own popup, so this layout is not shown right now. To use it, turn off \"Use this theme's own design\" on the Appearance page." : ""
         }
 
         Flow {

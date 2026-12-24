@@ -74,6 +74,9 @@
         <entry name="customTheme" type="String">
             <default>sahar</default>
         </entry>
+        <entry name="themeLayout" type="Bool">
+            <default>true</default>
+        </entry>
         <entry name="backgroundMode" type="String">
             <default>theme</default>
         </entry>

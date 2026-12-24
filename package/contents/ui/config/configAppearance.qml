@@ -17,6 +17,7 @@ KCM.SimpleKCM {
     property real cfg_fontScale: 1.0
     property string cfg_colorSource: "system"
     property string cfg_customTheme: "sahar"
+    property bool cfg_themeLayout: true
     property string cfg_backgroundMode: "theme"
     property string cfg_backgroundImage: ""
     property real cfg_backgroundDim: 0.45
@@ -43,6 +44,7 @@ KCM.SimpleKCM {
         fontScale: page.cfg_fontScale,
         colorSource: page.cfg_colorSource,
         customTheme: page.cfg_customTheme,
+        themeLayout: page.cfg_themeLayout,
         backgroundMode: page.cfg_backgroundMode,
         backgroundImage: page.cfg_backgroundImage,
         backgroundDim: page.cfg_backgroundDim
@@ -57,7 +59,7 @@ KCM.SimpleKCM {
     readonly property var previewLayout: LayoutModel.defaults().surfaces.full
 
     readonly property var backgroundModel: [
-        { value: "theme", text: "Preset gradient" },
+        { value: "theme", text: "Preset background" },
         { value: "plain", text: "Solid card color" },
         { value: "image", text: "Image with dim overlay" }
     ]
@@ -228,7 +230,7 @@ KCM.SimpleKCM {
                     id: themeCard
                     required property var modelData
                     readonly property bool selected: page.cfg_colorSource === "custom" && page.cfg_customTheme === modelData.id
-                    width: Kirigami.Units.gridUnit * 6.2
+                    width: Kirigami.Units.gridUnit * 8
                     height: Kirigami.Units.gridUnit * 4.7
                     radius: 8
                     color: Kirigami.Theme.alternateBackgroundColor
@@ -236,33 +238,15 @@ KCM.SimpleKCM {
                     border.color: selected ? Kirigami.Theme.highlightColor : Kirigami.Theme.disabledTextColor
                     opacity: page.cfg_colorSource === "custom" ? 1.0 : 0.72
 
-                    Rectangle {
+                    Ui.ThemeSwatch {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.top: parent.top
                         anchors.margins: 4
-                        height: parent.height * 0.52
-                        radius: 5
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: themeCard.modelData.gradientTop }
-                            GradientStop { position: 1.0; color: themeCard.modelData.gradientBottom }
-                        }
-                        Ui.RawshanBackdrop {
-                            anchors.fill: parent
-                            visible: themeCard.modelData.scene === "rawshan"
-                            prayerState: page.previewState
-                            tile: 13
-                            radius: 5
-                            framed: false
-                        }
-                        Rectangle {
-                            visible: !themeCard.modelData.scene
-                            anchors.centerIn: parent
-                            width: parent.height * 0.42
-                            height: width
-                            radius: width / 2
-                            color: themeCard.modelData.accent
-                        }
+                        height: parent.height * 0.6
+                        theme: themeCard.modelData
+                        prayerState: page.previewState
+                        displayFamily: bundledFonts.displayFamily
                     }
 
                     Text {
@@ -287,6 +271,25 @@ KCM.SimpleKCM {
                     }
                 }
             }
+        }
+
+        QQC2.CheckBox {
+            id: themeLayoutCheck
+            Kirigami.FormData.label: "Popup:"
+            visible: page.cfg_colorSource === "custom" && !!ThemePresets.get(page.cfg_customTheme).scene
+            enabled: page.cfg_backgroundMode === "theme"
+            text: "Use this theme's own design"
+            checked: page.cfg_themeLayout
+            onToggled: page.cfg_themeLayout = checked
+        }
+
+        QQC2.Label {
+            visible: themeLayoutCheck.visible
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 28
+            wrapMode: Text.WordWrap
+            opacity: 0.75
+            font: Kirigami.Theme.smallFont
+            text: "Turn this off to keep the theme's colors with the popup layout you made on the Layout page. Your layout is never changed. The theme's own design needs the preset background."
         }
 
         QQC2.ComboBox {

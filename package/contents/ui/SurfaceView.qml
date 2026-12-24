@@ -12,15 +12,36 @@ ColumnLayout {
     property var l10n
     property bool compact: false
     property real constraintWidth: 0
+    // Panel thickness, when the sections must fit in it. 0 = no limit.
+    property real fitHeight: 0
 
     readonly property bool isRtl: l10n ? l10n.isRtl : false
     readonly property var sections: layout && layout.sections ? layout.sections : []
 
     LayoutMirroring.enabled: isRtl
     LayoutMirroring.childrenInherit: true
-    spacing: compact ? tokens.gap("xs") : tokens.gap("m")
+    readonly property real normalSpacing: compact ? tokens.gap("xs") : tokens.gap("m")
+    // Naskh line boxes are mostly air. In a thin panel, let the boxes overlap
+    // so that the letters, rather than the boxes, fit the height.
+    spacing: {
+        var lines = 0;
+        var sum = 0;
+        for (var i = 0; i < repeater.count; i++) {
+            var line = repeater.itemAt(i);
+            if (line && !line.isEmpty) {
+                lines++;
+                sum += line.implicitHeight;
+            }
+        }
+        if (fitHeight <= 0 || lines < 2 || sum + normalSpacing * (lines - 1) <= fitHeight) {
+            return normalSpacing;
+        }
+        var average = sum / lines;
+        return Math.round(Math.max(-average * 0.4, Math.min(normalSpacing, (fitHeight + average * 0.3 - sum) / (lines - 1))));
+    }
 
     Repeater {
+        id: repeater
         model: surfaceRoot.sections
         SectionView {
             required property var modelData

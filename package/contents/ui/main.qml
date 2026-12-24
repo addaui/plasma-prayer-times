@@ -58,6 +58,7 @@ PlasmoidItem {
         fontScale: cfg.fontScale,
         colorSource: cfg.colorSource,
         customTheme: cfg.customTheme,
+        themeLayout: cfg.themeLayout,
         backgroundMode: cfg.backgroundMode,
         backgroundImage: cfg.backgroundImage || "",
         backgroundDim: cfg.backgroundDim

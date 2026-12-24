@@ -44,8 +44,10 @@ QtObject {
     // Used for the large prayer name only; a custom font replaces both families.
     readonly property string displayFamily: customFontAvailable ? requestedFont : bundledDisplayFamily
 
-    // A preset may bring its own drawn backdrop and sun path details.
-    readonly property string scene: custom && preset.scene ? preset.scene : ""
+    // A preset may bring its own popup design. The user can turn that off and
+    // keep the preset's colors with their own layout.
+    readonly property string scene: custom && preset.scene && backgroundMode === "theme"
+        && !(appearance && appearance.themeLayout === false) ? preset.scene : ""
 
     readonly property color _presetText: preset.text
     readonly property color _presetMuted: preset.muted
