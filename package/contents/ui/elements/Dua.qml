@@ -10,14 +10,30 @@ Item {
     property var l10n
 
     readonly property var props: element && element.props ? element.props : ({})
-    readonly property var dua: Duas.inLanguage(Duas.forHour(prayerState && prayerState.now ? prayerState.now : 0), l10n ? l10n.lang : "ar")
+    property string surface: "full"
+    property real room: 0 // the width set for the block, if any
+    readonly property string lang: l10n ? l10n.lang : "ar"
+    readonly property double hour: Math.floor((prayerState ? prayerState.duaTime || prayerState.now || 0 : 0) / 3600000 * 4) * 900000
+    // A taskbar has no height for a second line, and a dua is never cut off:
+    // there it is chosen from those that fit.
+    readonly property bool oneLine: surface === "panelHorizontal"
+    readonly property var allowed: !oneLine ? null : Duas.fitting(Duas.LIST.map(function (d) {
+        return metrics.advanceWidth(Duas.inLanguage(d, root.lang).text) + 2;
+    }), room > 0 ? room : widest)
+    readonly property var dua: Duas.inLanguage(Duas.forHour(hour, allowed), lang)
     // Arabic keeps its own side and typeface among left-to-right languages.
     readonly property bool guest: root.dua.arabic && !root.dua.rtl
     readonly property int side: !tokens ? Text.AlignLeft : guest && !(element && element.style && element.style.align) ? Text.AlignRight : tokens.alignOf(element)
 
     // As wide as its longest line; long duas break into lines of this width.
-    readonly property real widest: Math.round(280 * (tokens ? tokens.scale : 1))
-    implicitWidth: Math.ceil(Math.max(measure.contentWidth, source.visible ? Math.min(widest, source.implicitWidth) : 0))
+    readonly property real widest: Math.round((oneLine && lang === "en" ? 440 : 280) * (tokens ? tokens.scale : 1))
+    readonly property font face: Qt.font({
+        family: !tokens ? "" : lang === "en" ? tokens.fontFamily : tokens.arabicFamily,
+        pixelSize: tokens ? Math.round(tokens.fontPx(props.size || "s") * (lang === "en" ? 1 : tokens.arabicScale)) : 13,
+        weight: tokens ? tokens.weightOf(element, Font.Normal) : Font.Normal
+    })
+    FontMetrics { id: metrics; font: root.face }
+    implicitWidth: Math.ceil(Math.max(oneLine ? Math.min(widest, measure.contentWidth) : measure.contentWidth, source.visible ? Math.min(widest, source.implicitWidth) : 0))
     implicitHeight: lines.implicitHeight
 
     Text {
@@ -25,9 +41,9 @@ Item {
         visible: false
         width: root.widest
         text: dua.text
-        font: dua.font
+        font: root.face
         textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
+        wrapMode: root.oneLine ? Text.NoWrap : Text.WordWrap
     }
     Column {
         id: lines
@@ -38,13 +54,13 @@ Item {
             id: dua
             width: root.width
             text: root.dua.text
-            font.family: !root.tokens ? "" : root.dua.arabic ? root.tokens.arabicFamily : root.tokens.fontFamily
-            font.pixelSize: root.tokens ? Math.round(root.tokens.fontPx(root.props.size || "s") * (root.dua.arabic ? root.tokens.arabicScale : 1)) : 13
-            font.weight: root.tokens ? root.tokens.weightOf(root.element, Font.Normal) : Font.Normal
+            font: root.face
             color: root.tokens ? root.tokens.inkOf(root.element, root.props.emphasis || "primary") : "black"
             horizontalAlignment: root.side
             textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
+            wrapMode: root.oneLine ? Text.NoWrap : Text.WordWrap
+            fontSizeMode: root.oneLine ? Text.HorizontalFit : Text.FixedSize
+            minimumPixelSize: 6
         }
         Text {
             id: source

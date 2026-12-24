@@ -1,6 +1,6 @@
 # AGENTS.md — Prayer Times Plasma widget
 
-Offline prayer-times widget for **KDE Plasma 6** (`org.addaui.prayertimes`), currently **v0.12.1**, installed for the current user. It is a pure QML + JavaScript KPackage: `package/` is the installable widget, `README.md` describes user-facing behavior, and `docs/DEVELOPMENT.md` is the deep engineering guide.
+Offline prayer-times widget for **KDE Plasma 6** (`org.addaui.prayertimes`), currently **v0.12.2**, installed for the current user. It is a pure QML + JavaScript KPackage: `package/` is the installable widget, `README.md` describes user-facing behavior, and `docs/DEVELOPMENT.md` is the deep engineering guide.
 
 ## Read the right reference before changing code
 
@@ -15,11 +15,11 @@ Offline prayer-times widget for **KDE Plasma 6** (`org.addaui.prayertimes`), cur
 Fedora 45, KDE Plasma 6.8.4, Qt 6.12.1, Wayland. Qt tools live in `/usr/lib64/qt6/bin` and are **not on `PATH`**: `qml`, `qmltestrunner`, `qmllint`. `plasmawindowed` and `kpackagetool6` are on `PATH`; `plasmoidviewer` is not installed. This is a local git repository with no remote yet. Qt logs go to the journal unless `QT_FORCE_STDERR_LOGGING=1` is set, so an empty stderr proves nothing.
 
 ```bash
-# Node unit tests (60)
+# Node unit tests (61)
 node --test tests/*.test.mjs
 
-# QML tests (63)
-for t in tst_engine tst_layout_page tst_notification tst_general_page tst_scenes; do
+# QML tests (72)
+for t in tst_engine tst_layout_page tst_notification tst_general_page tst_scenes tst_panel_dua; do
   QT_QPA_PLATFORM=offscreen /usr/lib64/qt6/bin/qmltestrunner -input tests/qml/$t.qml &
 done; QT_QUICK_CONTROLS_STYLE=org.kde.desktop QT_QPA_PLATFORM=offscreen /usr/lib64/qt6/bin/qmltestrunner -input tests/qml/tst_dropdowns.qml & wait
 

@@ -23,6 +23,8 @@ ColumnLayout {
     readonly property bool isRtl: l10n ? l10n.isRtl : false
     readonly property var sections: layout && layout.sections ? layout.sections : []
     readonly property var bands: Bands.group(sections)
+    // A dua carries vowel marks above and below, so its line may overlap less.
+    readonly property bool marked: sections.some(function (s) { return s.items.some(function (item) { return item.type === "dua"; }); })
 
     LayoutMirroring.enabled: isRtl
     LayoutMirroring.childrenInherit: true
@@ -43,7 +45,7 @@ ColumnLayout {
             return normalSpacing;
         }
         var average = sum / lines;
-        return Math.round(Math.max(-average * 0.4, Math.min(normalSpacing, (limit + average * 0.3 - sum) / (lines - 1))));
+        return Math.round(Math.max(-average * (marked ? 0.27 : 0.4), Math.min(normalSpacing, (limit + average * 0.3 - sum) / (lines - 1))));
     }
     // Columns with words or wide elements share the free space; icons keep to themselves.
     function growsInBand(rows) {

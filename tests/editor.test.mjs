@@ -243,3 +243,14 @@ test("Settings: every text is translated into every language with the same place
     assert.equal(Text.languageFor("en", "ar", []), "en");
     assert.equal(Text.languageFor("ur", "ar", []), "ur");
 });
+
+test("Duas in a taskbar: those that fit, then smaller letters, then the shortest", () => {
+    const D = loadQmlJs(code("Duas.js"));
+    assert.deepEqual([...D.fitting([100, 90, 80, 70, 60, 50, 400], 100)], [0, 1, 2, 3, 4, 5]);
+    assert.deepEqual([...D.fitting([100, 110, 400], 100)], [0, 1]);
+    assert.deepEqual([...D.fitting([300, 200, 400], 50)], [1]);
+    for (let hour = 0; hour < 24; hour++) {
+        const dua = D.forHour(new Date(2026, 11, 24, hour).getTime(), [6, 8]);
+        assert.ok(dua === D.LIST[6] || dua === D.LIST[8]);
+    }
+});

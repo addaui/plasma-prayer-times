@@ -101,8 +101,25 @@ function inLanguage(dua, lang) {
     return { text: english ? dua.en : dua.ar, source: rtl ? dua.sourceAr : dua.sourceEn, arabic: !english, rtl: rtl };
 }
 
-function forHour(ms) {
-    return LIST[orderFor(dayOf(ms))[new Date(ms).getHours() % LIST.length]];
+// `allowed`: the places in LIST to choose from, when not every dua has room.
+function forHour(ms, allowed) {
+    var order = orderFor(dayOf(ms));
+    if (allowed && allowed.length > 0) {
+        order = order.filter(function (i) { return allowed.indexOf(i) >= 0; });
+    }
+    return LIST[order[new Date(ms).getHours() % order.length]];
+}
+
+// The duas that fit on one line of `room`, given each one's width. When only a
+// few do, longer ones may join in smaller letters; with none, the shortest.
+function fitting(widths, room) {
+    var best = [];
+    [1, 0.85, 0.7].forEach(function (smaller) {
+        if (best.length < 6) {
+            best = widths.map(function (_, i) { return i; }).filter(function (i) { return widths[i] * smaller <= room; });
+        }
+    });
+    return best.length > 0 ? best : [widths.indexOf(Math.min.apply(null, widths))];
 }
 
 // Random moments, one in each equal part of the day's window. They depend only

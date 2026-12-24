@@ -138,7 +138,13 @@ Item {
         target: loader.item
         property: "surface"
         value: host.surface
-        when: loader.item !== null && host.element && host.element.type === "prayer.list"
+        when: loader.item !== null && host.element && (host.element.type === "prayer.list" || host.element.type === "dua")
+    }
+    Binding {
+        target: loader.item
+        property: "room"
+        value: host.boxWidth
+        when: loader.item !== null && host.element && host.element.type === "dua"
     }
     Binding {
         target: loader.item

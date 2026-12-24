@@ -2,7 +2,7 @@
 
 Deep reference for agents working in this repository. Start with [`AGENTS.md`](../AGENTS.md) for commands, rules, and the read order. This file explains how the pieces connect, the contracts and gotchas that are not obvious from the code, and the recipes for common changes.
 
-Last updated for **v0.12.1** (2026-12-24).
+Last updated for **v0.12.2** (2026-12-24).
 
 ## 1. What exists
 
@@ -226,7 +226,7 @@ Run everything from the repo root.
 
 | Command | Coverage |
 |---|---|
-| `node --test tests/*.test.mjs` (60 tests) | `hijri.test.mjs`: known dates, offset, range, invalid input. `l10n.test.mjs`: language resolution, time/digits, names/Jumu'ah/tomorrow, Arabic and English countdown grammar, status, date formatting, percent. `prayer-engine.test.mjs`: methods, exact Makkah 2026-12-23 times, boundaries, Jumu'ah, madhab/adjustments/Hijri offset, DST/date-line/polar, invalid configs. `notifications.test.mjs`: due events, thresholds, long jumps, before-midnight Fajr pre-reminder, localized text. `citypresets.test.mjs`: data validity, matching, localization. `layout.test.mjs`: registry manifests/translations/component files, presets, LayoutModel normalization/corruption/unknown preservation, conditional props, icon/licence/metadata assets, theme contrast. `editor.test.mjs`: block moves, undo, exact values, dua schedule, athan rules, settings translations. |
+| `node --test tests/*.test.mjs` (61 tests) | `hijri.test.mjs`: known dates, offset, range, invalid input. `l10n.test.mjs`: language resolution, time/digits, names/Jumu'ah/tomorrow, Arabic and English countdown grammar, status, date formatting, percent. `prayer-engine.test.mjs`: methods, exact Makkah 2026-12-23 times, boundaries, Jumu'ah, madhab/adjustments/Hijri offset, DST/date-line/polar, invalid configs. `notifications.test.mjs`: due events, thresholds, long jumps, before-midnight Fajr pre-reminder, localized text. `citypresets.test.mjs`: data validity, matching, localization. `layout.test.mjs`: registry manifests/translations/component files, presets, LayoutModel normalization/corruption/unknown preservation, conditional props, icon/licence/metadata assets, theme contrast. `editor.test.mjs`: block moves, undo, exact values, dua schedule, athan rules, settings translations. |
 | `QT_QPA_PLATFORM=offscreen /usr/lib64/qt6/bin/qmltestrunner -input tests/qml/tst_engine.qml` (4) | Adhan wrapper + engine + L10n + LayoutModel inside Qt's V4 QML JS engine. |
 | `... -input tests/qml/tst_layout_page.qml` (14) | The layout editor, with real mouse drags. |
 | `... -input tests/qml/tst_notification.qml` (4) | `org.kde.notification` type available/configured (does not call `sendEvent()`), event keys. |

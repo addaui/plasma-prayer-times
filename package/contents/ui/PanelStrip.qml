@@ -138,7 +138,7 @@ Item {
         fitHeight: strip.vertical ? 0 : strip.height - strip.inset * 2 - (strip.card ? strip.paddingEdge * 2 : 0)
         // Two naskh line boxes are about 40% taller than their letters, which must stay on the card.
         scale: strip.vertical ? Math.max(0.4, Math.min(1, strip.width > 0 && implicitWidth > 0 ? (strip.width - (strip.inset + strip.pad) * 2) / implicitWidth : 1))
-            : strip.card && implicitHeight > 0 ? Math.max(0.3, Math.min(1, (strip.height - (strip.inset + strip.paddingEdge) * 2) / (implicitHeight * (strip.lines > 1 ? 0.74 : 0.85)))) : 1
+            : strip.card && implicitHeight > 0 ? Math.max(0.3, Math.min(1, (strip.height - (strip.inset + strip.paddingEdge) * 2) / (implicitHeight * (strip.lines > 1 ? (view.marked ? 0.8 : 0.74) : 0.85)))) : 1
         transformOrigin: strip.vertical ? Item.Top : Item.Center
         surface: strip.surface
         layout: strip.layout
