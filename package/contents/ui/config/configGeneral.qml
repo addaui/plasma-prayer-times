@@ -162,7 +162,12 @@ KCM.SimpleKCM {
             textRole: "text"
             valueRole: "value"
             currentIndex: page.indexForValue(page.languageModel, page.cfg_languageMode)
-            onActivated: page.cfg_languageMode = currentValue
+            // A new language rebuilds this list. Doing that during the click on one
+            // of its rows crashes Plasma, so the click finishes first.
+            onActivated: {
+                var value = currentValue;
+                Qt.callLater(function () { page.cfg_languageMode = value; });
+            }
         }
         QQC2.ComboBox {
             Kirigami.FormData.label: page.tr("These settings:")
@@ -170,7 +175,10 @@ KCM.SimpleKCM {
             textRole: "text"
             valueRole: "value"
             currentIndex: page.indexForValue(page.settingsLanguageModel, page.cfg_settingsLanguage)
-            onActivated: page.cfg_settingsLanguage = currentValue
+            onActivated: {
+                var value = currentValue;
+                Qt.callLater(function () { page.cfg_settingsLanguage = value; });
+            }
         }
         QQC2.Label {
             Layout.maximumWidth: Kirigami.Units.gridUnit * 28

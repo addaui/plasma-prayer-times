@@ -15,7 +15,7 @@
         "License": "GPL-3.0-or-later",
         "Name": "Prayer Times",
         "Name[ar]": "مواقيت الصلاة",
-        "Version": "0.12.0",
+        "Version": "0.12.1",
         "Website": "https://github.com/addaui/plasma-prayer-times"
     },
     "X-Plasma-API-Minimum-Version": "6.0"

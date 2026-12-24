@@ -673,7 +673,11 @@ KCM.AbstractKCM {
                         textRole: "text"
                         valueRole: "value"
                         currentIndex: page.indexOf(choice.model, choice.value)
-                        onActivated: choice.picked(currentValue)
+                        // A choice can rebuild these controls, so the click finishes first.
+                        onActivated: {
+                            var value = currentValue;
+                            Qt.callLater(function () { choice.picked(value); });
+                        }
                         Accessible.name: choice.label
                     }
                 }

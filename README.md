@@ -1,6 +1,6 @@
 # Prayer Times
 
-Offline prayer times for KDE Plasma 6, in ten languages. It shows the next prayer in the panel and the whole day in a popup, and you can rearrange both. Current version: **0.12.0**.
+Offline prayer times for KDE Plasma 6, in ten languages. It shows the next prayer in the panel and the whole day in a popup, and you can rearrange both. Current version: **0.12.1**.
 
 ## What it does
 
