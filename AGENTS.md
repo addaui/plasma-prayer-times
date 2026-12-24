@@ -1,6 +1,6 @@
 # AGENTS.md — Prayer Times Plasma widget
 
-Offline prayer-times widget for **KDE Plasma 6** (`org.addaui.prayertimes`), currently **v0.10.0**, installed for the current user. It is a pure QML + JavaScript KPackage: `package/` is the installable widget, `README.md` describes user-facing behavior, and `docs/DEVELOPMENT.md` is the deep engineering guide.
+Offline prayer-times widget for **KDE Plasma 6** (`org.addaui.prayertimes`), currently **v0.11.0**, installed for the current user. It is a pure QML + JavaScript KPackage: `package/` is the installable widget, `README.md` describes user-facing behavior, and `docs/DEVELOPMENT.md` is the deep engineering guide.
 
 ## Read the right reference before changing code
 
@@ -18,7 +18,7 @@ Fedora 45, KDE Plasma 6.8.4, Qt 6.12.1, Wayland. Qt tools live in `/usr/lib64/qt
 # Node unit tests (57)
 node --test tests/*.test.mjs
 
-# QML tests (48)
+# QML tests (50)
 for t in tst_engine tst_layout_page tst_notification tst_general_page tst_scenes; do
   QT_QPA_PLATFORM=offscreen /usr/lib64/qt6/bin/qmltestrunner -input tests/qml/$t.qml &
 done; wait
@@ -78,6 +78,7 @@ Standalone/offscreen runs may print `ComboBox: Binding loop detected for propert
 - **Settings are bilingual.** Every text on a settings page goes through `tr("English text")` and needs an Arabic entry in `code/SettingsText.js`; a test finds missing and unused ones. No `i18n()`. Names of blocks and options come from `L10n`.
 - **No athan audio in the package.** The user chose not to download or bundle recordings; the athan plays a file they pick. Qt Multimedia is optional, so load it only through `AthanPlayer.qml` in a Loader.
 - **Duas are quoted exactly**, with their source, from the Quran or hadiths graded sahih or hasan. Check any new text against its source.
+- **Settings order:** on every page and panel, what affects the most comes first. Each setting has one home, and an option that would do nothing right now is hidden.
 - **Keep edits scoped.** Preserve the user's existing settings schema keys and layout JSON compatibility; add migrations/defaults rather than renaming existing keys or element types.
 
 ## Code map (details in `docs/DEVELOPMENT.md`)

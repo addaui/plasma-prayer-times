@@ -16,6 +16,8 @@ Item {
     readonly property var layout: layoutDoc && layoutDoc.surfaces ? layoutDoc.surfaces[surface] : ({ "sections": [] })
     property bool card: false
     property bool art: true
+    property int padding: 14
+    property int paddingEdge: 2
     // The card brings its own edges.
     readonly property real padH: card ? 0 : surface === "panelVertical"
         ? (tokens ? Math.max(1, Math.round(tokens.gap("s") * 0.5)) : 2)
@@ -61,6 +63,8 @@ Item {
         l10n: compactRoot.l10n
         card: compactRoot.card
         art: compactRoot.art
+        padding: compactRoot.padding
+        paddingEdge: compactRoot.paddingEdge
     }
 
     MouseArea {

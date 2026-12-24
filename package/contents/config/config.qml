@@ -14,14 +14,14 @@ ConfigModel {
         source: "config/configGeneral.qml"
     }
     ConfigCategory {
-        name: SettingsText.translate(model.lang, "Layout")
-        icon: "view-grid-symbolic"
-        source: "config/configLayout.qml"
-    }
-    ConfigCategory {
         name: SettingsText.translate(model.lang, "Appearance")
         icon: "preferences-desktop-color"
         source: "config/configAppearance.qml"
+    }
+    ConfigCategory {
+        name: SettingsText.translate(model.lang, "Layout")
+        icon: "view-grid-symbolic"
+        source: "config/configLayout.qml"
     }
     ConfigCategory {
         name: SettingsText.translate(model.lang, "Athan and reminders")

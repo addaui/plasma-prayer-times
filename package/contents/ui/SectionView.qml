@@ -22,10 +22,7 @@ Item {
     readonly property string direction: resolveDirection()
     readonly property bool isRow: direction === "row"
     readonly property bool stretch: align === "stretch"
-    // In a column of the popup: never wider than the column.
-    property bool confined: false
-    // An element that places its words needs the free space of its row.
-    readonly property bool spreads: stretch || itemsList.some(function (item) { return !!item.style && !!item.style.align; })
+    readonly property bool spreads: stretch || itemsList.some(Registry.spreads)
     readonly property bool isEmpty: itemsList.length === 0
     readonly property bool tight: {
         if (tightOverride) {
@@ -100,7 +97,7 @@ Item {
         anchors.right: (root.align === "end" || root.spreads) ? parent.right : undefined
         anchors.horizontalCenter: root.align === "center" && !root.spreads ? parent.horizontalCenter : undefined
         Binding on width {
-            when: root.confined && !root.spreads && root.width > 1 && loader.item !== null
+            when: !root.compact && !root.spreads && root.width > 1 && loader.item !== null
             value: loader.item ? Math.min(loader.item.implicitWidth, root.width) : 0
         }
     }
@@ -128,7 +125,7 @@ Item {
                     editor: root.editor
                     sectionIndex: root.sectionIndex
                     itemIndex: index
-                    Layout.alignment: root.childAlignment("row")
+                    Layout.alignment: root.childAlignment("row") | hugSide
                 }
             }
         }

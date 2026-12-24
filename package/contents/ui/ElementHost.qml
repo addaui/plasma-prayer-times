@@ -37,9 +37,12 @@ Item {
 
     readonly property bool known: element && Registry.has(element.type)
     readonly property bool hiddenByFit: element && element.fit === "hideTight" && tight
-    readonly property bool wantsFill: !boxWidth && (fillWidth || !!style.align) || (element && Registry.has(element.type) && element.type === "divider")
+    readonly property bool wantsFill: !boxWidth && (hugging || fillWidth || Registry.spreads(element)) || (element && Registry.has(element.type) && element.type === "divider")
 
     visible: known && !hiddenByFit
+    readonly property bool hugging: Registry.hugs(element)
+    // In a row that fills the width, a hugging box stands where its words would.
+    readonly property int hugSide: !hugging || !fillWidth ? 0 : style.align === "center" ? Qt.AlignHCenter : style.align === "end" ? Qt.AlignRight : Qt.AlignLeft
     readonly property real boxWidth: style.width ? tokens.gap(style.width) : 0
     implicitWidth: !visible || !loader.item ? 0 : boxWidth > 0 ? boxWidth : loader.item.implicitWidth
     implicitHeight: visible && loader.item ? loader.item.implicitHeight : 0
@@ -47,6 +50,8 @@ Item {
     // The trailing element keeps its size; the leading one shrinks first.
     Layout.minimumWidth: placement === "end" ? implicitWidth : 0
     Layout.fillWidth: wantsFill
+    // It may give way to its neighbours, but never grows past its words.
+    Layout.maximumWidth: hugging && !boxWidth ? implicitWidth : Number.POSITIVE_INFINITY
     Layout.alignment: {
         if (direction === "row") {
             return Qt.AlignVCenter;

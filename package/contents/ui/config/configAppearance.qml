@@ -25,6 +25,8 @@ KCM.AbstractKCM {
     property real cfg_backgroundDim: 0.45
     property string cfg_panelStyle: "system"
     property bool cfg_panelArt: true
+    property int cfg_panelPadding: 14
+    property int cfg_panelPaddingEdge: 2
 
     // Read-only context for the preview, supplied by the settings window.
     property string cfg_languageMode: "system"
@@ -45,7 +47,9 @@ KCM.AbstractKCM {
         backgroundImage: cfg_backgroundImage,
         backgroundDim: cfg_backgroundDim,
         panelStyle: cfg_panelStyle,
-        panelArt: cfg_panelArt
+        panelArt: cfg_panelArt,
+        panelPadding: cfg_panelPadding,
+        panelPaddingEdge: cfg_panelPaddingEdge
     })
     property var saved: ({})
     readonly property bool changed: JSON.stringify(saved) !== JSON.stringify(appearance)
@@ -183,6 +187,8 @@ KCM.AbstractKCM {
                     l10n: L10n.make(page.previewLanguage, page.cfg_digitStyle, page.cfg_use24Hour)
                     card: page.cfg_panelStyle === "card"
                     art: page.cfg_panelArt
+                    padding: page.cfg_panelPadding
+                    paddingEdge: page.cfg_panelPaddingEdge
                 }
             }
             Item {
@@ -270,57 +276,6 @@ KCM.AbstractKCM {
                         text: page.tr("Turn this off to keep the theme's colors with the popup you made on the Layout page. The theme's own design needs the theme background.")
                     }
 
-                    Kirigami.Heading { level: 3; text: page.tr("Taskbar") }
-                    Segments {
-                        model: [{ value: "system", text: page.tr("Like the panel") }, { value: "card", text: page.tr("Card") }]
-                        value: page.cfg_panelStyle
-                        onPicked: function (v) { page.cfg_panelStyle = v; }
-                    }
-                    Note {
-                        text: page.cfg_panelStyle === "card" ? page.tr("A rounded card in the colors of the theme above. Its colors follow the time of day.")
-                            : page.tr("The text stands directly on the panel.")
-                    }
-                    QQC2.CheckBox {
-                        Layout.fillWidth: true
-                        visible: page.cfg_panelStyle === "card" && page.custom && page.theme.scene !== "fajr"
-                        text: page.tr("Show the theme's small picture")
-                        checked: page.cfg_panelArt
-                        onToggled: page.cfg_panelArt = checked
-                    }
-
-                    Kirigami.Heading { level: 3; visible: page.custom; text: page.tr("Background") }
-                    QQC2.ComboBox {
-                        visible: page.custom
-                        Layout.fillWidth: true
-                        model: page.backgroundModel
-                        textRole: "text"
-                        valueRole: "value"
-                        currentIndex: page.indexForValue(page.backgroundModel, page.cfg_backgroundMode)
-                        onActivated: page.cfg_backgroundMode = currentValue
-                        Accessible.name: page.tr("Background")
-                    }
-                    RowLayout {
-                        visible: page.custom && page.cfg_backgroundMode === "image"
-                        QQC2.TextField {
-                            Layout.fillWidth: true
-                            text: page.cfg_backgroundImage
-                            placeholderText: page.tr("Path or URL to an image")
-                            onEditingFinished: page.cfg_backgroundImage = text
-                        }
-                        QQC2.Button { text: page.tr("Browse…"); onClicked: imageDialog.open() }
-                    }
-                    NumberField {
-                        visible: page.custom && page.cfg_backgroundMode === "image"
-                        language: texts
-                        label: page.tr("Dim the image")
-                        suffix: "%"
-                        to: 85
-                        value: Math.round(page.cfg_backgroundDim * 100)
-                        automatic: Math.abs(page.cfg_backgroundDim - 0.45) < 0.001
-                        onEdited: function (v) { page.cfg_backgroundDim = v / 100; }
-                        onCleared: page.cfg_backgroundDim = 0.45
-                    }
-
                     Kirigami.Heading { level: 3; text: page.tr("Text") }
                     QQC2.Label { text: page.tr("Font") }
                     QQC2.ComboBox {
@@ -349,6 +304,78 @@ KCM.AbstractKCM {
                         automatic: Math.abs(page.cfg_fontScale - 1) < 0.001
                         onEdited: function (v) { page.cfg_fontScale = v / 100; }
                         onCleared: page.cfg_fontScale = 1
+                    }
+
+                    Kirigami.Heading { level: 3; visible: page.custom; text: page.tr("Popup background") }
+                    QQC2.ComboBox {
+                        visible: page.custom
+                        Layout.fillWidth: true
+                        model: page.backgroundModel
+                        textRole: "text"
+                        valueRole: "value"
+                        currentIndex: page.indexForValue(page.backgroundModel, page.cfg_backgroundMode)
+                        onActivated: page.cfg_backgroundMode = currentValue
+                        Accessible.name: page.tr("Popup background")
+                    }
+                    RowLayout {
+                        visible: page.custom && page.cfg_backgroundMode === "image"
+                        QQC2.TextField {
+                            Layout.fillWidth: true
+                            text: page.cfg_backgroundImage
+                            placeholderText: page.tr("Path or URL to an image")
+                            onEditingFinished: page.cfg_backgroundImage = text
+                        }
+                        QQC2.Button { text: page.tr("Browse…"); onClicked: imageDialog.open() }
+                    }
+                    NumberField {
+                        visible: page.custom && page.cfg_backgroundMode === "image"
+                        language: texts
+                        label: page.tr("Dim the image")
+                        suffix: "%"
+                        to: 85
+                        value: Math.round(page.cfg_backgroundDim * 100)
+                        automatic: Math.abs(page.cfg_backgroundDim - 0.45) < 0.001
+                        onEdited: function (v) { page.cfg_backgroundDim = v / 100; }
+                        onCleared: page.cfg_backgroundDim = 0.45
+                    }
+
+                    Kirigami.Heading { level: 3; text: page.tr("Taskbar") }
+                    Segments {
+                        model: [{ value: "system", text: page.tr("Like the panel") }, { value: "card", text: page.tr("Card") }]
+                        value: page.cfg_panelStyle
+                        onPicked: function (v) { page.cfg_panelStyle = v; }
+                    }
+                    Note {
+                        text: page.cfg_panelStyle === "card" ? page.tr("A rounded card in the colors of the theme above. Its colors follow the time of day.")
+                            : page.tr("The text stands directly on the panel.")
+                    }
+                    NumberField {
+                        visible: page.cfg_panelStyle === "card"
+                        language: texts
+                        label: page.tr("Padding at both ends")
+                        from: 4
+                        to: 40
+                        value: page.cfg_panelPadding
+                        automatic: page.cfg_panelPadding === 14
+                        onEdited: function (v) { page.cfg_panelPadding = v; }
+                        onCleared: page.cfg_panelPadding = 14
+                    }
+                    NumberField {
+                        visible: page.cfg_panelStyle === "card"
+                        language: texts
+                        label: page.tr("Padding along the long edges")
+                        to: 10
+                        value: page.cfg_panelPaddingEdge
+                        automatic: page.cfg_panelPaddingEdge === 2
+                        onEdited: function (v) { page.cfg_panelPaddingEdge = v; }
+                        onCleared: page.cfg_panelPaddingEdge = 2
+                    }
+                    QQC2.CheckBox {
+                        Layout.fillWidth: true
+                        visible: page.cfg_panelStyle === "card" && page.custom && page.theme.scene !== "fajr"
+                        text: page.tr("Show the theme's small picture")
+                        checked: page.cfg_panelArt
+                        onToggled: page.cfg_panelArt = checked
                     }
                 }
             }

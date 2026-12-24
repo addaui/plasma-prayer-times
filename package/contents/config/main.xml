@@ -113,6 +113,12 @@
         <entry name="panelStyle" type="String">
             <default>system</default>
         </entry>
+        <entry name="panelPadding" type="Int">
+            <default>14</default>
+        </entry>
+        <entry name="panelPaddingEdge" type="Int">
+            <default>2</default>
+        </entry>
         <entry name="panelArt" type="Bool">
             <default>true</default>
         </entry>

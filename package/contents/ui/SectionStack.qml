@@ -8,7 +8,6 @@ ColumnLayout {
     property QtObject owner
     property var rows: [] // places in the surface's list of sections
     property real fitHeight: 0
-    property bool shared: false // stands beside other columns
     readonly property bool hasContent: rows.some(function (r) {
         var section = stack.owner.sections[r];
         return !!section && section.items.length > 0;
@@ -33,7 +32,6 @@ ColumnLayout {
             l10n: owner.l10n
             compact: owner.compact
             availableWidth: owner.constraintWidth > 0 ? owner.constraintWidth : owner.width
-            confined: stack.shared && !owner.compact
         }
     }
 }

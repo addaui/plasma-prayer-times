@@ -50,7 +50,7 @@ ColumnLayout {
         return rows.some(function (r) {
             return sections[r].align === "stretch" || sections[r].items.some(function (item) {
                 var manifest = Registry.get(item.type);
-                return Registry.isText(item.type) || (manifest && manifest.fillWidth && !(item.type === "progress" && item.props.variant === "ring"));
+                return Registry.takesAlign(item.type) || (manifest && manifest.fillWidth && !(item.type === "progress" && item.props.variant === "ring"));
             });
         });
     }
@@ -78,7 +78,6 @@ ColumnLayout {
                     readonly property bool grows: !band.shared || (!head.colWidth && !surfaceRoot.compact && surfaceRoot.growsInBand(modelData))
                     owner: surfaceRoot
                     rows: modelData
-                    shared: band.shared
                     fitHeight: surfaceRoot.bands.length === 1 ? surfaceRoot.fitHeight : 0
                     visible: hasContent
                     Layout.fillWidth: grows

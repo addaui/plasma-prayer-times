@@ -302,6 +302,8 @@ PlasmoidItem {
         l10n: root.l10n
         card: root.panelCard
         art: root.cfg.panelArt
+        padding: root.cfg.panelPadding
+        paddingEdge: root.cfg.panelPaddingEdge
         onToggleRequested: root.toggleExpanded()
     }
 

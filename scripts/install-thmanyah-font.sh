@@ -46,4 +46,4 @@ done
 fc-cache -f "$DEST" >/dev/null 2>&1 || fc-cache -f >/dev/null 2>&1
 echo
 echo "Thmanyah Sans is now available to your user account (not to the widget package)."
-echo "Reopen the widget's settings. Arabic text will use it automatically."
+echo "Reopen the widget's settings and choose it in Appearance → Font."

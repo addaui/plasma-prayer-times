@@ -36,6 +36,8 @@ KCM.AbstractKCM {
     property real cfg_backgroundDim: 0.45
     property string cfg_panelStyle: "system"
     property bool cfg_panelArt: true
+    property int cfg_panelPadding: 14
+    property int cfg_panelPaddingEdge: 2
 
     framedView: false
 
@@ -46,6 +48,7 @@ KCM.AbstractKCM {
     property int selectedIndex: -1 // -1 with a section means the row itself
     property bool internalChange: false
     property bool otherLanguage: false
+    property bool fineTuning: false
     property var previewSizes: ({ panelHorizontal: 44, panelVertical: 84, full: 360 })
     readonly property real previewSize: previewSizes[currentSurface]
     readonly property var history: new LayoutEdit.History(80)
@@ -54,9 +57,8 @@ KCM.AbstractKCM {
     readonly property bool canRedo: historyRevision >= 0 && history.future.length > 0
 
     readonly property string savedNormal: LayoutModel.serialize(LayoutModel.load(savedJson))
-    readonly property bool changed: LayoutModel.serialize(draftLayout) !== savedNormal || cfg_themeLayout !== savedThemeLayout || cfg_panelStyle !== savedPanelStyle
+    readonly property bool changed: LayoutModel.serialize(draftLayout) !== savedNormal || cfg_themeLayout !== savedThemeLayout
     property bool savedThemeLayout: true
-    property string savedPanelStyle: "system"
 
     readonly property var sceneTheme: {
         var theme = ThemePresets.get(cfg_customTheme);
@@ -83,7 +85,8 @@ KCM.AbstractKCM {
         }
         var keys = [];
         Registry.propsFor(selectedElement.type).forEach(function (p) {
-            if (Registry.propConditionMet(p.visibleWhen, page.selectedElement.props)) {
+            var overruled = p.key === "emphasis" && page.styleValue("color", "") !== "";
+            if (!overruled && Registry.propConditionMet(p.visibleWhen, page.selectedElement.props)) {
                 keys.push(p.key);
             }
         });
@@ -155,7 +158,6 @@ KCM.AbstractKCM {
     Component.onCompleted: {
         savedJson = cfg_layoutJson;
         savedThemeLayout = cfg_themeLayout;
-        savedPanelStyle = cfg_panelStyle;
         loadDraft();
     }
     onCfg_layoutJsonChanged: {
@@ -167,7 +169,6 @@ KCM.AbstractKCM {
     function saveConfig() {
         savedJson = cfg_layoutJson;
         savedThemeLayout = cfg_themeLayout;
-        savedPanelStyle = cfg_panelStyle;
     }
 
     // ---- Editing ----
@@ -221,7 +222,6 @@ KCM.AbstractKCM {
             setDraft(savedNormal);
         }
         cfg_themeLayout = savedThemeLayout;
-        cfg_panelStyle = savedPanelStyle;
     }
 
     function setSurface(id) {
@@ -585,6 +585,8 @@ KCM.AbstractKCM {
                         editor: previewEditor
                         card: page.cfg_panelStyle === "card"
                         art: page.cfg_panelArt
+                        padding: page.cfg_panelPadding
+                        paddingEdge: page.cfg_panelPaddingEdge
                     }
                 }
             }
@@ -682,20 +684,25 @@ KCM.AbstractKCM {
                 }
 
                 Panel { // ---- What is selected ----
+                    // From what changes most to what changes least
+                    Segments {
+                        visible: !!page.selectedRow
+                        model: [{ value: "layout", text: page.tr("Whole layout") }, { value: "row", text: page.tr("Row") }]
+                            .concat(page.selectedElement ? [{ value: "block", text: page.tr("Block") }] : [])
+                        value: page.selectedElement ? "block" : "row"
+                        onPicked: function (v) {
+                            if (v === "layout") {
+                                page.clearSelection();
+                            } else if (v === "row") {
+                                page.selectRow(page.selectedSection);
+                            }
+                        }
+                    }
+
                     // Whole layout
                     Hint {
                         visible: !page.selectedRow
                         text: page.tr("Click a block to change it, or drag it to another place. Drop it between two rows for a row of its own, or at the side of a row for a column beside it.")
-                    }
-                    NumberField {
-                        visible: !page.selectedRow
-                        language: texts
-                        label: page.tr("Space between rows")
-                        to: 48
-                        value: page.currentLayout.spacing !== undefined ? page.currentLayout.spacing : page.currentSurface === "full" ? 8 : 2
-                        automatic: page.currentLayout.spacing === undefined
-                        onEdited: function (v) { page.setSurfaceProp("spacing", v); }
-                        onCleared: page.setSurfaceProp("spacing", undefined)
                     }
                     NumberField {
                         visible: !page.selectedRow && page.currentSurface === "full"
@@ -708,12 +715,15 @@ KCM.AbstractKCM {
                         onCleared: page.setSurfaceProp("padding", undefined)
                     }
 
-                    Segments {
-                        visible: !page.selectedRow && page.currentSurface !== "full"
-                        label: page.tr("Look in the panel")
-                        model: [{ value: "system", text: page.tr("Like the panel") }, { value: "card", text: page.tr("Card") }]
-                        value: page.cfg_panelStyle
-                        onPicked: function (v) { page.cfg_panelStyle = v; }
+                    NumberField {
+                        visible: !page.selectedRow
+                        language: texts
+                        label: page.tr("Space between rows")
+                        to: 48
+                        value: page.currentLayout.spacing !== undefined ? page.currentLayout.spacing : page.currentSurface === "full" ? 8 : 2
+                        automatic: page.currentLayout.spacing === undefined
+                        onEdited: function (v) { page.setSurfaceProp("spacing", v); }
+                        onCleared: page.setSurfaceProp("spacing", undefined)
                     }
 
                     // A row
@@ -732,22 +742,26 @@ KCM.AbstractKCM {
                             : page.selectedSection > 0 ? page.tr("Place beside the row above") : page.tr("Place beside the row below")
                         onClicked: page.inColumns ? page.leaveColumns() : page.moveBeside()
                     }
-                    Choice {
-                        visible: !!page.selectedRow && !page.selectedElement
+                    Segments {
+                        // Panels have one sensible direction for "automatic"; only the popup changes with its width.
+                        readonly property bool popup: page.currentSurface === "full"
+                        visible: !!page.selectedRow && !page.selectedElement && page.selectedRow.items.length > 1
                         label: page.tr("Blocks are placed")
-                        model: [{ value: "row", text: page.tr("Side by side") }, { value: "column", text: page.tr("Stacked") }, { value: "auto", text: page.tr("Automatic") }]
-                        value: page.selectedRow ? page.selectedRow.direction : "row"
+                        model: [{ value: "row", text: page.tr("Side by side") }, { value: "column", text: page.tr("Stacked") }]
+                            .concat(popup ? [{ value: "auto", text: page.tr("Automatic") }] : [])
+                        value: !page.selectedRow ? "row" : page.selectedRow.direction !== "auto" || popup ? page.selectedRow.direction
+                            : page.currentSurface === "panelVertical" ? "column" : "row"
                         onPicked: function (v) { page.setRowProp("direction", v); }
                     }
                     Segments {
                         visible: !!page.selectedRow && !page.selectedElement
-                        label: page.tr("Align")
+                        label: page.tr("Where the blocks stand")
                         model: page.alignModel.concat([{ value: "stretch", text: page.tr("Fill the width"), icon: "format-justify-fill-symbolic" }])
                         value: page.selectedRow ? page.selectedRow.align : "center"
                         onPicked: function (v) { page.setRowProp("align", v); }
                     }
                     NumberField {
-                        visible: !!page.selectedRow && !page.selectedElement
+                        visible: !!page.selectedRow && !page.selectedElement && page.selectedRow.items.length > 1
                         language: texts
                         label: page.tr("Space between blocks")
                         to: 64
@@ -815,24 +829,6 @@ KCM.AbstractKCM {
                         IconAction { text: page.tr("Duplicate"); icon.name: "edit-copy-symbolic"; onClicked: page.duplicateItem(page.selectedSection, page.selectedIndex) }
                         IconAction { text: page.tr("Delete"); icon.name: "edit-delete-symbolic"; onClicked: page.removeItem(page.selectedSection, page.selectedIndex) }
                     }
-                    RowLayout {
-                        visible: !!page.selectedElement && Registry.takesAlign(page.selectedElement.type)
-                        spacing: 0
-                        Segments {
-                            label: page.tr("Text position in its box")
-                            model: page.alignModel
-                            value: page.styleValue("align", "")
-                            onPicked: function (v) { page.setStyle("align", v); }
-                        }
-                        IconAction {
-                            Layout.alignment: Qt.AlignBottom
-                            text: page.tr("Back to automatic")
-                            icon.name: "edit-reset-symbolic"
-                            enabled: page.styleValue("align", "") !== ""
-                            opacity: enabled ? 1 : 0.25
-                            onClicked: page.setStyle("align", undefined)
-                        }
-                    }
                     Repeater {
                         model: page.inspectorProps
                         delegate: Loader {
@@ -884,20 +880,55 @@ KCM.AbstractKCM {
                             }
                         }
                     }
-                    Choice {
-                        visible: !!page.selectedElement
-                        label: page.tr("When space is tight")
-                        model: [{ value: "keep", text: page.tr("Always show") }, { value: "hideTight", text: page.tr("Hide it") }]
-                        value: page.selectedElement ? page.selectedElement.fit : "keep"
-                        onPicked: function (v) { page.setItemFit(v); }
+                    RowLayout {
+                        visible: !!page.selectedElement && Registry.takesColor(page.selectedElement.type)
+                        QQC2.CheckBox {
+                            text: page.tr("Own color")
+                            checked: page.styleValue("color", "") !== ""
+                            onToggled: page.setStyle("color", checked ? previewTokens.accentColor.toString() : undefined)
+                        }
+                        KQuickControls.ColorButton {
+                            visible: page.styleValue("color", "") !== ""
+                            showAlphaChannel: false
+                            color: page.styleValue("color", "#000000")
+                            onAccepted: function (color) { page.setStyle("color", color.toString().substring(0, 7)); }
+                        }
                     }
-                    Kirigami.Heading {
+                    RowLayout {
+                        visible: !!page.selectedElement && Registry.takesAlign(page.selectedElement.type)
+                        spacing: 0
+                        Segments {
+                            label: page.tr("Text position in its box")
+                            model: page.alignModel
+                            value: page.styleValue("align", "")
+                            onPicked: function (v) { page.setStyle("align", v); }
+                        }
+                        IconAction {
+                            Layout.alignment: Qt.AlignBottom
+                            text: page.tr("Back to automatic")
+                            icon.name: "edit-reset-symbolic"
+                            enabled: page.styleValue("align", "") !== ""
+                            opacity: enabled ? 1 : 0.25
+                            onClicked: page.setStyle("align", undefined)
+                        }
+                    }
+                    QQC2.CheckBox {
+                        // A horizontal panel always gives the layout the width it needs.
+                        visible: !!page.selectedElement && page.currentSurface !== "panelHorizontal"
+                        text: page.tr("Hide it when space is tight")
+                        checked: !!page.selectedElement && page.selectedElement.fit === "hideTight"
+                        onToggled: page.setItemFit(checked ? "hideTight" : "keep")
+                    }
+                    QQC2.ToolButton {
                         visible: !!page.selectedElement
-                        level: 4
-                        text: page.tr("Exact placement")
+                        text: page.tr("Fine-tuning")
+                        icon.name: page.fineTuning ? "arrow-down-symbolic" : texts.isRtl ? "arrow-left-symbolic" : "arrow-right-symbolic"
+                        onClicked: page.fineTuning = !page.fineTuning
+                        Accessible.expandable: true
+                        Accessible.expanded: page.fineTuning
                     }
                     NumberField {
-                        visible: !!page.selectedElement
+                        visible: page.fineTuning && !!page.selectedElement
                         language: texts
                         label: page.tr("Box width")
                         from: 10
@@ -917,7 +948,7 @@ KCM.AbstractKCM {
                         delegate: NumberField {
                             required property var modelData
                             readonly property int factor: modelData.factor || 1
-                            visible: !!page.selectedElement
+                            visible: page.fineTuning && !!page.selectedElement
                             language: texts
                             label: page.tr(modelData.label)
                             suffix: modelData.suffix || "px"
@@ -930,7 +961,7 @@ KCM.AbstractKCM {
                         }
                     }
                     NumberField {
-                        visible: !!page.selectedElement && (Registry.isText(page.selectedElement.type) || page.selectedElement.type === "dua")
+                        visible: page.fineTuning && !!page.selectedElement && (Registry.isText(page.selectedElement.type) || page.selectedElement.type === "dua")
                         language: texts
                         label: page.tr("Text weight")
                         suffix: ""
@@ -941,23 +972,9 @@ KCM.AbstractKCM {
                         onEdited: function (v) { page.setStyle("weight", v); }
                         onCleared: page.setStyle("weight", undefined)
                     }
-                    RowLayout {
-                        visible: !!page.selectedElement && Registry.takesColor(page.selectedElement.type)
-                        QQC2.CheckBox {
-                            text: page.tr("Own color")
-                            checked: page.styleValue("color", "") !== ""
-                            onToggled: page.setStyle("color", checked ? previewTokens.accentColor.toString() : undefined)
-                        }
-                        KQuickControls.ColorButton {
-                            visible: page.styleValue("color", "") !== ""
-                            showAlphaChannel: false
-                            color: page.styleValue("color", "#000000")
-                            onAccepted: function (color) { page.setStyle("color", color.toString().substring(0, 7)); }
-                        }
-                    }
                     QQC2.Button {
                         visible: !!page.selectedElement && !!page.selectedElement.style
-                        text: page.tr("Reset exact placement")
+                        text: page.tr("Reset this block's adjustments")
                         icon.name: "edit-reset-symbolic"
                         onClicked: page.clearStyle()
                     }

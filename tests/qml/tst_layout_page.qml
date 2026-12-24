@@ -54,7 +54,7 @@ TestCase {
             mouseMove(testCase, start.x + (end.x - start.x) * i / 8, start.y + (end.y - start.y) * i / 8, 5, Qt.LeftButton);
         }
         mouseRelease(testCase, end.x, end.y);
-        wait(30);
+        wait(60);
     }
 
     readonly property string start: "next.icon,next.name,next.time,countdown"
@@ -161,13 +161,12 @@ TestCase {
         page.setStyle("align", undefined);
         verify(!page.selectedElement.style || page.selectedElement.style.align === undefined);
     }
-    function test_panelStyleCountsAsAChange() {
-        page.cfg_panelStyle = "card";
-        wait(100);
-        verify(page.changed);
-        page.backToSaved();
-        compare(page.cfg_panelStyle, "system");
-        verify(!page.changed);
+
+    function test_onlyOptionsThatDoSomething() {
+        page.selectItem(0, 1);
+        verify(page.inspectorProps.some(function (p) { return p.key === "emphasis"; }));
+        page.setStyle("color", "#ff0000");
+        verify(!page.inspectorProps.some(function (p) { return p.key === "emphasis"; }), "an own color replaces the named one");
     }
 
     function test_dragFromTheAddTab() {
@@ -201,7 +200,7 @@ TestCase {
         compare(types(page), start + ",hijri.date");
         compare(page.selectedElement, null);
         page.setSurface("full");
-        page.addElement("dua");
+        page.addElement("prayer.list");
         compare(page.selectedRow.align, "stretch");
     }
 

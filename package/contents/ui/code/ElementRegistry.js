@@ -1,6 +1,6 @@
 .pragma library
 
-var GROUPS = ["prayer", "time", "progress", "meta", "visual"];
+var GROUPS = ["prayer", "time", "meta", "visual"];
 
 var SIZES = [
     { value: "xs", labelKey: "opt.xs" },
@@ -44,9 +44,9 @@ var ELEMENTS = [
         defaultFit: "keep",
         fillWidth: false,
         props: [
+            { key: "showTomorrowHint", labelKey: "prop.showTomorrowHint", type: "bool", default: true },
             sizeProp("m"),
-            emphasisProp("primary"),
-            { key: "showTomorrowHint", labelKey: "prop.showTomorrowHint", type: "bool", default: true }
+            emphasisProp("primary")
         ]
     },
     {
@@ -88,7 +88,7 @@ var ELEMENTS = [
         type: "progress",
         component: "Progress.qml",
         labelKey: "el.progress",
-        group: "progress",
+        group: "time",
         defaultFit: "keep",
         fillWidth: true,
         props: [
@@ -101,6 +101,10 @@ var ELEMENTS = [
                 ]
             },
             {
+                key: "size", labelKey: "prop.size", type: "size", options: SIZES, default: "l",
+                visibleWhen: { key: "variant", equals: "ring" }
+            },
+            {
                 key: "thickness", labelKey: "prop.thickness", type: "size", default: "m",
                 options: [
                     { value: "s", labelKey: "opt.s" },
@@ -110,10 +114,6 @@ var ELEMENTS = [
             },
             {
                 key: "showPercent", labelKey: "prop.showPercent", type: "bool", default: false,
-                visibleWhen: { key: "variant", equals: "ring" }
-            },
-            {
-                key: "size", labelKey: "prop.size", type: "size", options: SIZES, default: "l",
                 visibleWhen: { key: "variant", equals: "ring" }
             }
         ]
@@ -154,7 +154,7 @@ var ELEMENTS = [
         type: "label",
         component: "Label.qml",
         labelKey: "el.label",
-        group: "time",
+        group: "visual",
         defaultFit: "keep",
         fillWidth: false,
         props: [
@@ -239,11 +239,18 @@ var ELEMENTS = [
         labelKey: "el.dua",
         group: "visual",
         defaultFit: "keep",
-        fillWidth: true,
+        fillWidth: false,
         props: [
+            { key: "showSource", labelKey: "prop.showSource", type: "bool", default: true },
+            {
+                key: "width", labelKey: "prop.boxWidth", type: "enum", default: "content",
+                options: [
+                    { value: "content", labelKey: "opt.asText" },
+                    { value: "full", labelKey: "opt.fullWidth" }
+                ]
+            },
             sizeProp("s"),
-            emphasisProp("primary"),
-            { key: "showSource", labelKey: "prop.showSource", type: "bool", default: true }
+            emphasisProp("primary")
         ]
     },
     {
@@ -301,6 +308,16 @@ function list() {
 // Elements that are a single line of text and can share a baseline.
 var TEXT_TYPES = ["next.name", "next.time", "countdown", "label", "hijri.date", "gregorian.date", "location", "custom.text"];
 
+// A box that is only as wide as its words, also in a row that fills the width.
+function hugs(item) {
+    return !!item && item.type === "dua" && item.props.width !== "full";
+}
+
+// Needs the free space of its row: to place its words in, or because it was asked to.
+function spreads(item) {
+    return !hugs(item) && (item.type === "dua" || (!!item.style && !!item.style.align));
+}
+
 // Elements whose words can stand at the start, middle or end of their box.
 function takesAlign(type) {
     return isText(type) || type === "dua";
@@ -325,18 +342,6 @@ function defaultProps(type) {
         out[m.props[i].key] = m.props[i].default;
     }
     return out;
-}
-
-// Kept as an explicit registry hook for future responsive rules.
-function wantsFillWidth(element) {
-    return true;
-}
-
-function fitOptions() {
-    return [
-        { value: "keep", labelKey: "opt.keep" },
-        { value: "hideTight", labelKey: "opt.hideTight" }
-    ];
 }
 
 // Which exact-value controls make sense for a type.
@@ -364,15 +369,3 @@ function propConditionMet(condition, props) {
     return true;
 }
 
-function isPropVisible(type, key, props) {
-    var m = get(type);
-    if (!m) {
-        return false;
-    }
-    for (var i = 0; i < m.props.length; i++) {
-        if (m.props[i].key === key) {
-            return propConditionMet(m.props[i].visibleWhen, props);
-        }
-    }
-    return false;
-}

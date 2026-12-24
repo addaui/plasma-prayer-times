@@ -15,6 +15,9 @@ Item {
     property QtObject editor: null
     property bool card: false
     property bool art: true
+    // Free space inside the card: at its two ends, and along its long edges.
+    property int padding: 14
+    property int paddingEdge: 2
 
     readonly property bool vertical: surface === "panelVertical"
     readonly property int lines: layout && layout.sections ? layout.sections.length : 0
@@ -34,13 +37,15 @@ Item {
 
     // The shadow lives inside the panel, which cuts off anything beyond it.
     readonly property int inset: card ? 3 : 0
-    readonly property int pad: !card ? 0 : vertical ? 5 : 11
+    readonly property int pad: !card ? 0 : vertical ? paddingEdge + 3 : padding
+    readonly property int ends: !card ? 0 : padding
+    readonly property int tileEnd: Math.round(ends * 0.6) // the picture carries its own air
     readonly property int lineSpace: shownArt === "line" && !vertical ? 4 : 0
-    readonly property real tileSize: !tile ? 0 : vertical ? Math.max(0, Math.min(44, width - inset * 2 - 8)) : Math.max(0, height - inset * 2 - 6)
+    readonly property real tileSize: !tile ? 0 : vertical ? Math.max(0, Math.min(44, width - (inset + pad) * 2)) : Math.max(0, height - (inset + paddingEdge + 2) * 2)
     readonly property real tileSpace: tile ? tileSize + 7 : 0
 
-    implicitWidth: Math.ceil(view.implicitWidth * view.scale + inset * 2 + (vertical ? pad * 2 : (tile ? 4 + tileSpace : pad + lineSpace) + pad))
-    implicitHeight: Math.ceil(view.implicitHeight + inset * 2 + (vertical ? (tile ? 4 + tileSpace : 8) + 8 : 0))
+    implicitWidth: Math.ceil(view.implicitWidth * view.scale + inset * 2 + (vertical ? pad * 2 : (tile ? tileEnd + tileSpace : pad + lineSpace) + pad))
+    implicitHeight: Math.ceil(view.implicitHeight + inset * 2 + (vertical ? (tile ? tileEnd + tileSpace : ends) + ends : 0))
 
     ThemeTokens {
         id: cardTokens
@@ -91,8 +96,8 @@ Item {
                 border.color: Qt.rgba(1, 1, 1, 0.16)
             }
             PanelArt {
-                x: strip.vertical ? (parent.width - width) / 2 : strip.isRtl ? parent.width - width - 4 : 4
-                y: strip.vertical ? 4 : (parent.height - height) / 2
+                x: strip.vertical ? (parent.width - width) / 2 : strip.isRtl ? parent.width - width - strip.tileEnd : strip.tileEnd
+                y: strip.vertical ? strip.tileEnd : (parent.height - height) / 2
                 width: strip.tileSize
                 height: strip.tileSize
                 visible: strip.tile
@@ -106,7 +111,7 @@ Item {
                 visible: strip.lineSpace > 0
                 width: 3
                 height: parent.height - 14
-                x: strip.isRtl ? parent.width - width - 6 : 6
+                x: strip.isRtl ? parent.width - width - strip.pad / 2 : strip.pad / 2
                 y: 7
                 radius: 1.5
                 color: strip.look.track
@@ -127,12 +132,12 @@ Item {
         x: !strip.vertical && strip.card
             ? (strip.isRtl ? strip.inset + strip.pad - slack : strip.width - width - strip.inset - strip.pad + slack)
             : (strip.width - width) / 2
-        y: strip.vertical && strip.card ? strip.inset + (strip.tile ? 4 + strip.tileSpace : 8) : (strip.height - height) / 2
+        y: strip.vertical && strip.card ? strip.inset + (strip.tile ? strip.tileEnd + strip.tileSpace : strip.ends) : (strip.height - height) / 2
         width: implicitWidth
         constraintWidth: strip.width
-        fitHeight: strip.vertical ? 0 : strip.height - strip.inset * 2 - (strip.card ? 4 : 0)
+        fitHeight: strip.vertical ? 0 : strip.height - strip.inset * 2 - (strip.card ? strip.paddingEdge * 2 : 0)
         // Two naskh line boxes are about 40% taller than their letters, which must stay on the card.
-        scale: strip.card && !strip.vertical && implicitHeight > 0 ? Math.min(1, (strip.height - strip.inset * 2 - 2) / (implicitHeight * (strip.lines > 1 ? 0.74 : 0.85))) : 1
+        scale: strip.card && !strip.vertical && implicitHeight > 0 ? Math.max(0.3, Math.min(1, (strip.height - (strip.inset + strip.paddingEdge) * 2) / (implicitHeight * (strip.lines > 1 ? 0.74 : 0.85)))) : 1
         surface: strip.surface
         layout: strip.layout
         prayerState: strip.prayerState

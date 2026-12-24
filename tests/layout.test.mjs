@@ -28,13 +28,13 @@ const INVALID = Symbol("invalid");
 test("registry: 14 elements, existing components, complete manifests and translations", () => {
     const all = Registry.list();
     assert.equal(all.length, 14);
-    assert.deepEqual(Registry.groups(), ["prayer", "time", "progress", "meta", "visual"]);
+    assert.deepEqual(Registry.groups(), ["prayer", "time", "meta", "visual"]);
     const seen = new Set();
     for (const el of all) {
         assert.ok(!seen.has(el.type), `unique ${el.type}`);
         seen.add(el.type);
         assert.ok(existsSync(resolve(root, "package/contents/ui", Registry.componentFor(el.type))), `component for ${el.type}`);
-        assert.ok(["prayer", "time", "progress", "meta", "visual"].includes(el.group), el.type);
+        assert.ok(["prayer", "time", "meta", "visual"].includes(el.group), el.type);
         for (const cat of [Ar, En]) {
             assert.ok(cat.strings[el.labelKey], `${el.type} label in ${cat.id}`);
             assert.ok(cat.strings[`group.${el.group}`], `group ${el.group} in ${cat.id}`);
@@ -57,7 +57,6 @@ test("registry: 14 elements, existing components, complete manifests and transla
     assert.equal(Registry.componentFor("nope"), "");
     assert.deepEqual(Registry.defaultProps("nope"), {});
     assert.equal(Registry.defaultProps("progress").variant, "line");
-    assert.equal(Registry.fitOptions().length, 2);
     assert.equal(Registry.propsFor("countdown").find(p => p.key === "format").default, "short");
 });
 
@@ -205,24 +204,24 @@ test("LayoutModel: defaults, normalization, unknown preservation, and presets", 
     assert.equal(LayoutModel.clone(undefined), undefined);
 });
 
+const isPropVisible = (type, key, props) => Registry.propConditionMet(Registry.propsFor(type).find(p => p.key === key).visibleWhen, props);
 test("conditional props are hidden when they have no effect for the variant", () => {
     // Countdown: "Include in" only applies to duration formats.
     for (const format of ["short", "long", "minutes"]) {
-        assert.equal(Registry.isPropVisible("countdown", "prefix", { format }), true, format);
+        assert.equal(isPropVisible("countdown", "prefix", { format }), true, format);
     }
     for (const format of ["clock", "until", "now"]) {
-        assert.equal(Registry.isPropVisible("countdown", "prefix", { format }), false, format);
+        assert.equal(isPropVisible("countdown", "prefix", { format }), false, format);
     }
-    assert.equal(Registry.isPropVisible("countdown", "size", { format: "clock" }), true);
+    assert.equal(isPropVisible("countdown", "size", { format: "clock" }), true);
     // Progress: size and percentage only apply to the ring.
-    assert.equal(Registry.isPropVisible("progress", "size", { variant: "line" }), false);
-    assert.equal(Registry.isPropVisible("progress", "showPercent", { variant: "line" }), false);
-    assert.equal(Registry.isPropVisible("progress", "thickness", { variant: "line" }), true);
-    assert.equal(Registry.isPropVisible("progress", "size", { variant: "ring" }), true);
-    assert.equal(Registry.isPropVisible("progress", "showPercent", { variant: "ring" }), true);
+    assert.equal(isPropVisible("progress", "size", { variant: "line" }), false);
+    assert.equal(isPropVisible("progress", "showPercent", { variant: "line" }), false);
+    assert.equal(isPropVisible("progress", "thickness", { variant: "line" }), true);
+    assert.equal(isPropVisible("progress", "size", { variant: "ring" }), true);
+    assert.equal(isPropVisible("progress", "showPercent", { variant: "ring" }), true);
     // Props without a condition stay visible; unknown elements/keys are false.
-    assert.equal(Registry.isPropVisible("next.time", "size", {}), true);
-    assert.equal(Registry.isPropVisible("nope", "size", {}), false);
+    assert.equal(isPropVisible("next.time", "size", {}), true);
     assert.equal(Registry.propConditionMet(undefined, {}), true);
     assert.equal(Registry.propConditionMet({ key: "x", equals: "a" }, { x: "b" }), false);
     assert.equal(Registry.propConditionMet({ key: "x", in: ["a"] }, { x: "b" }), false);

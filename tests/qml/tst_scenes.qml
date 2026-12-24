@@ -162,4 +162,43 @@ TestCase {
         wait(50);
         compare(strip.implicitWidth, plain);
     }
+
+    function test_panelCardPadding() {
+        var layout = LayoutModel.defaults().surfaces.panelHorizontal;
+        var strip = createTemporaryObject(stripComponent, root, { layout: layout, card: true, art: false, padding: 10 });
+        waitForRendering(strip);
+        var narrow = strip.implicitWidth;
+        strip.padding = 30;
+        compare(strip.implicitWidth, narrow + 40, "20px more at both ends");
+        var icon = findView(strip, function (c) { return c.element && c.element.type === "next.icon" && c.placement !== undefined; });
+        compare(Math.round(strip.width - icon.mapToItem(strip, icon.width, 0).x), 33, "edge of the card to the first block");
+    }
+
+    Component {
+        id: surfaceComponent
+        Ui.SurfaceView {
+            width: 320
+            prayerState: PreviewState.make()
+            l10n: L10n.make("en", "auto", false)
+            tokens: Ui.ThemeTokens { language: "en" }
+        }
+    }
+    function duaBox(props, style, align, surfaceWidth) {
+        var item = { type: "dua", props: props, style: style };
+        var layout = LayoutModel.load(JSON.stringify({ surfaces: { full: { sections: [{ align: align, items: [item] }] } } })).surfaces.full;
+        var view = createTemporaryObject(surfaceComponent, root, { layout: layout, width: surfaceWidth });
+        waitForRendering(view);
+        var box = findView(view, function (c) { return c.hugging !== undefined; });
+        return { x: Math.round(box.mapToItem(view, 0, 0).x), width: box.width };
+    }
+    function test_duaIsAsWideAsItsText() {
+        var hugged = duaBox({}, undefined, "start", 320);
+        verify(hugged.width > 60 && hugged.width <= 281, "fits its text: " + hugged.width);
+        compare(duaBox({ width: "full" }, undefined, "start", 320).width, 320);
+        // Layouts saved before had the dua in a row that fills the width.
+        compare(duaBox({}, undefined, "stretch", 320).width, hugged.width);
+        var middle = duaBox({}, { align: "center" }, "stretch", 320);
+        verify(Math.abs(middle.x - (320 - middle.width) / 2) <= 1, "stands in the middle: " + middle.x);
+        verify(duaBox({}, undefined, "start", 150).width <= 150, "never wider than the popup");
+    }
 }

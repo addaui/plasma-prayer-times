@@ -302,13 +302,6 @@ KCM.SimpleKCM {
             font.bold: true
         }
 
-        QQC2.CheckBox {
-            Kirigami.FormData.label: page.tr("Clock:")
-            text: page.tr("Use 24-hour time (15:47 instead of 3:47 PM)")
-            checked: page.cfg_use24Hour
-            onClicked: page.cfg_use24Hour = checked
-        }
-
         QQC2.ComboBox {
             id: digitsCombo
             Kirigami.FormData.label: page.tr("Digits:")
@@ -317,6 +310,13 @@ KCM.SimpleKCM {
             valueRole: "value"
             currentIndex: page.indexForValue(page.digitsModel, page.cfg_digitStyle)
             onActivated: page.cfg_digitStyle = currentValue
+        }
+
+        QQC2.CheckBox {
+            Kirigami.FormData.label: page.tr("Clock:")
+            text: page.tr("Use 24-hour time (15:47 instead of 3:47 PM)")
+            checked: page.cfg_use24Hour
+            onClicked: page.cfg_use24Hour = checked
         }
 
         QQC2.SpinBox {

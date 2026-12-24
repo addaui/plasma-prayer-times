@@ -92,7 +92,6 @@ QtObject {
     readonly property real gapS: Math.max(4, Math.round(4 * scale))
     readonly property real gapM: Math.round(8 * scale)
     readonly property real gapL: Math.round(12 * scale)
-    readonly property real gapXL: Math.round(18 * scale)
 
     readonly property real cardRadius: Math.round(14 * scale)
     readonly property real cardPadding: Math.round(18 * scale)

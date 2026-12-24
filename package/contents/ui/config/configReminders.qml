@@ -152,6 +152,21 @@ KCM.SimpleKCM {
             checked: page.cfg_athanEnabled
             onToggled: page.cfg_athanEnabled = checked
         }
+        Flow {
+            visible: page.cfg_athanEnabled
+            Kirigami.FormData.label: page.tr("Prayers:")
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 24
+            spacing: Kirigami.Units.largeSpacing
+            Repeater {
+                model: ["fajr", "dhuhr", "asr", "maghrib", "isha"]
+                QQC2.CheckBox {
+                    required property string modelData
+                    text: page.names.t("prayer." + modelData)
+                    checked: page.cfg_athanPrayers.split(",").indexOf(modelData) >= 0
+                    onToggled: page.setPrayer(modelData, checked)
+                }
+            }
+        }
         Recording {
             visible: page.cfg_athanEnabled
             Kirigami.FormData.label: page.tr("Recording:")
@@ -194,21 +209,6 @@ KCM.SimpleKCM {
             }
             QQC2.Label { text: Math.round(page.cfg_athanVolume * 100) + "%" }
         }
-        Flow {
-            visible: page.cfg_athanEnabled
-            Kirigami.FormData.label: page.tr("Prayers:")
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 24
-            spacing: Kirigami.Units.largeSpacing
-            Repeater {
-                model: ["fajr", "dhuhr", "asr", "maghrib", "isha"]
-                QQC2.CheckBox {
-                    required property string modelData
-                    text: page.names.t("prayer." + modelData)
-                    checked: page.cfg_athanPrayers.split(",").indexOf(modelData) >= 0
-                    onToggled: page.setPrayer(modelData, checked)
-                }
-            }
-        }
         QQC2.CheckBox {
             visible: page.cfg_athanEnabled
             Kirigami.FormData.label: page.tr("Afterwards:")
@@ -219,6 +219,40 @@ KCM.SimpleKCM {
         Note {
             visible: page.cfg_athanEnabled
             text: page.tr("You can stop the athan from its notification or from the popup. It plays only while the widget is running, and not if the computer wakes up long after the prayer began.")
+        }
+
+        Section { text: page.tr("Prayer notifications") }
+        QQC2.CheckBox {
+            Kirigami.FormData.label: page.tr("Reminders:")
+            text: page.tr("Show desktop notifications")
+            checked: page.cfg_notificationsEnabled
+            onToggled: page.cfg_notificationsEnabled = checked
+        }
+        QQC2.CheckBox {
+            visible: page.cfg_notificationsEnabled
+            Kirigami.FormData.label: page.tr("At prayer time:")
+            text: page.tr("Notify when a prayer time enters")
+            checked: page.cfg_notifyAtPrayer
+            onToggled: page.cfg_notifyAtPrayer = checked
+        }
+        QQC2.SpinBox {
+            visible: page.cfg_notificationsEnabled
+            Kirigami.FormData.label: page.tr("Before prayer (minutes):")
+            from: 0
+            to: 60
+            editable: true
+            value: page.cfg_notifyPreMinutes
+            onValueModified: page.cfg_notifyPreMinutes = value
+        }
+        Note {
+            visible: page.cfg_notificationsEnabled
+            text: page.tr("0 turns the early reminder off.")
+        }
+        QQC2.Button {
+            visible: page.cfg_notificationsEnabled
+            Kirigami.FormData.label: page.tr("Test:")
+            text: page.tr("Send test notification")
+            onClicked: page.notify(page.widgetL10n.t("notify.testTitle"), page.widgetL10n.t("notify.testBody"))
         }
 
         Section { text: page.tr("Dua reminders") }
@@ -262,40 +296,6 @@ KCM.SimpleKCM {
         }
         Note {
             text: page.tr("The moments are random and differ every day. The duas come from the Quran and from authentic hadiths, each with its source. You can also add a Dua block to the popup on the Layout page.")
-        }
-
-        Section { text: page.tr("Prayer notifications") }
-        QQC2.CheckBox {
-            Kirigami.FormData.label: page.tr("Reminders:")
-            text: page.tr("Show desktop notifications")
-            checked: page.cfg_notificationsEnabled
-            onToggled: page.cfg_notificationsEnabled = checked
-        }
-        QQC2.CheckBox {
-            visible: page.cfg_notificationsEnabled
-            Kirigami.FormData.label: page.tr("At prayer time:")
-            text: page.tr("Notify when a prayer time enters")
-            checked: page.cfg_notifyAtPrayer
-            onToggled: page.cfg_notifyAtPrayer = checked
-        }
-        QQC2.SpinBox {
-            visible: page.cfg_notificationsEnabled
-            Kirigami.FormData.label: page.tr("Before prayer (minutes):")
-            from: 0
-            to: 60
-            editable: true
-            value: page.cfg_notifyPreMinutes
-            onValueModified: page.cfg_notifyPreMinutes = value
-        }
-        Note {
-            visible: page.cfg_notificationsEnabled
-            text: page.tr("0 turns the early reminder off.")
-        }
-        QQC2.Button {
-            visible: page.cfg_notificationsEnabled
-            Kirigami.FormData.label: page.tr("Test:")
-            text: page.tr("Send test notification")
-            onClicked: page.notify(page.widgetL10n.t("notify.testTitle"), page.widgetL10n.t("notify.testBody"))
         }
     }
 }
