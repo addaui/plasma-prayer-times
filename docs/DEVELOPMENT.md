@@ -132,14 +132,14 @@ All modules are QML JS libraries: first line `.pragma library`; imports use **`.
   - `style.align` places the words in the box, and the box then takes the row's free width; `style.width` fixes the box.
   - Changing the schema: increment `VERSION` only if needed, add migration/normalization in `normalizeDoc`, and update tests; don't rename existing keys/types without a migration.
 - `Presets.js` builds fresh docs per call for `nextPrayer`, `minimal`, `allPrayers`, `hero`, `sideBySide` × all three surfaces. Default full layout: `next.name(xl) … next.time(l)`, long countdown, `progress(arc)`, `prayer.list(iconNameTime)`, Hijri … Gregorian. In a stretched row, text elements are placed start/center/end and share a baseline (`SectionView.placementFor`, `Registry.isText`).
-  - The renderer's `"badge"` ornament uses colored `app.svg` via `Image`; `"star"`, `"arch"`, `"crescent"` use mask icons (`ornament-star/arch/crescent.svg`). Default ornament variant is `"badge"`.
+  - The renderer's `"badge"` ornament uses colored `app.png` via `Image`; `"star"`, `"arch"`, `"crescent"` use mask icons (`ornament-star/arch/crescent.svg`). Default ornament variant is `"badge"`.
 
 ### `ThemePresets.js` / `ThemeTokens.qml`
 
 - Six offered presets, two light (`sahar`, `fajr`) and four dark (`layl`, `ufuq`, `khatt`, `zellij`); `nur` is `retired`: `get()` still resolves it for saved settings, `list()` omits it. All six set `scene`, exposed as `tokens.scene` unless `themeLayout` is false or the background mode is not `theme`. `ALIASES` maps replaced ids (`rawshan` → `ufuq`); `glaze(id)` gives Zellij colors, `dawn(id)` Fajr's. Presets have `id, name, nameAr, card, gradientTop, gradientBottom, text, muted, accent, onAccent, track, ornamentColor`. Text/muted/accent vs card and onAccent vs accent are contrast-tested ≥4.5:1 — re-check when changing colors.
 - `ThemeTokens` properties: `appearance`, `bundledFamily`, `bundledDisplayFamily`, `language`, `colorSource` (`system|custom`), `custom`, `preset`, `backgroundMode`, `backgroundImage`, `backgroundDim`, `scale` (0.8–1.35), `installedFamilies`, `requestedFont`, `customFontAvailable`, `fontFamily`, `displayFamily`, `textScale`, `scene`, colors (`textColor`, `mutedColor`, `accentColor`, `accentInk`, `trackColor`, `curveColor`, `highlightFill`, `borderColor`, `ornamentColor`, `cardColor`, `gradientTopColor`, `gradientBottomColor`, `scrimColor`), pixel sizes (`pxXS…pxXXL`), gaps (`gapXS…gapL`), `cardRadius`, `cardPadding`, and helpers `fontPx(size)`, `iconPx(size)`, `gap(name)`, `colorFor(emphasis)`.
 - Font resolution: a non-empty installed `appearance.fontFamily` is used for all text. Otherwise `fontFamily` is Noto Naskh Arabic for `ar` (enlarged by `textScale` 1.14) and Vazirmatn for `en`; `isDisplaySize()` limits Reem Kufi to the prayer name at `l` and larger, sized by `displayPx()`.
-- `app.svg` badge, theme foreground/background, and `backgroundMode` handling live in `FullRepresentation` (`drawBackground = preview || tokens.custom`; system mode is transparent and relies on Plasma/Union's background; custom mode draws its own card and sets `Plasmoid.backgroundHints: NoBackground`). Background modes: `theme` (gradient), `plain` (solid card), `image` (local path/URL with scrim, `backgroundDim`). Paths without a scheme are turned into `file://` if absolute. The panel draws a card only with `panelStyle: "card"`.
+- `app.png` badge, theme foreground/background, and `backgroundMode` handling live in `FullRepresentation` (`drawBackground = preview || tokens.custom`; system mode is transparent and relies on Plasma/Union's background; custom mode draws its own card and sets `Plasmoid.backgroundHints: NoBackground`). Background modes: `theme` (gradient), `plain` (solid card), `image` (local path/URL with scrim, `backgroundDim`). Paths without a scheme are turned into `file://` if absolute. The panel draws a card only with `panelStyle: "card"`.
 - System mode uses `Kirigami.Theme`/`Kirigami.Units` and mirrors RTL via widget language, not desktop language. Never import Union or hard-code Breeze colors.
 
 ### `PreviewState.js`
@@ -170,7 +170,7 @@ All modules are QML JS libraries: first line `.pragma library`; imports use **`.
 - **Icons:** original solid glyphs on a 24px grid (Islamicons were used up to v0.5). Files:
   - `prayer-{fajr,sunrise,dhuhr,asr,maghrib,isha}.svg`
   - `ornament-star.svg`, `ornament-arch.svg`, `ornament-crescent.svg`
-  - `app.svg`: 64×64 tile with the sun path; used by `metadata.json` and the ornament `badge` variant.
+  - `app.png`: 256px app icon (crescent, arch and clock), supplied by the author; other sizes, the small version, the favicon and the tile are in `docs/icon/`. Used by `metadata.json` and the ornament `badge` variant.
   - Mask icons use `#000000`; `Kirigami.Icon { isMask: true; color: … }` tints them. The badge uses an `Image` (colored).
   - UI action icons (move, delete, add, close) stay Breeze (`go-previous-symbolic`, etc.). Do not mix Breeze into prayer glyphs.
   - There is no watermark or header badge since v0.6; the sun path is the only decoration.

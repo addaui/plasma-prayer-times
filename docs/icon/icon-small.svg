@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="90 150 1060 1060">
+  <!-- The app icon for 16 to 32 px: only the crescent, the arch and the hands. -->
+  <circle cx="625" cy="675" r="462" fill="#2a2e32"/>
+  <path d="M628 330C711 440 856 450 856 600C800 540 700 520 628 450C556 520 456 540 400 600C400 450 545 440 628 330Z" fill="#2f8a84"/>
+  <path d="M400 990V590C400 440 545 420 628 300C711 420 856 440 856 590V990" fill="none" stroke="#ecd9bb" stroke-width="80" stroke-linejoin="round"/>
+  <path d="M528 610L628 725L752 625" fill="none" stroke="#f2bd5c" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="628" cy="725" r="56" fill="#f2bd5c"/>
+  <path d="M590 190A490 490 0 1 0 1108 715A410 410 0 1 1 590 190Z" fill="#dca34a"/>
+</svg>

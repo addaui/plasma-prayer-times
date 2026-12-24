@@ -32,10 +32,8 @@ Item {
         anchors.centerIn: parent
         width: root.iconSize
         height: root.iconSize
-        source: Qt.resolvedUrl("../../icons/app.svg")
+        source: Qt.resolvedUrl("../../icons/app.png")
         fillMode: Image.PreserveAspectFit
-        smooth: true
-        sourceSize.width: root.iconSize * 2
-        sourceSize.height: root.iconSize * 2
+        mipmap: true
     }
 }

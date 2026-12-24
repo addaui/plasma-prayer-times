@@ -2,6 +2,8 @@
   <img src="docs/images/hero.png" alt="Prayer Times for KDE Plasma 6: a sunset popup counting down to Maghrib, beside tiles for ten languages, offline use, six themes, the layout editor, the athan and duas">
 </p>
 
+<p align="center"><img src="docs/icon/icon-512.png" width="128" alt=""></p>
+
 <h1 align="center">Prayer Times</h1>
 
 <p align="center">

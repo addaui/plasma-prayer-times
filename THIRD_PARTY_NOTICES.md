@@ -46,7 +46,7 @@ or making them available for extraction.
 
 ## Icons
 
-The prayer glyphs, ornaments and app icon are original to this project
+The prayer glyphs, ornaments and the app icon are original to this project
 (GPL-3.0-or-later). Versions up to 0.5.0 used Islamicons (MIT).
 
 ## KDE / Qt

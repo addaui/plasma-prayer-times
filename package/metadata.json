@@ -10,7 +10,7 @@
         "Description": "Offline prayer times with a customizable layout, themes, fonts, and languages",
         "Description[ar]": "مواقيت الصلاة دون اتصال مع تخطيط وألوان وخطوط ولغات قابلة للتخصيص",
         "EnabledByDefault": true,
-        "Icon": "/icons/app.svg",
+        "Icon": "/icons/app.png",
         "Id": "org.addaui.prayertimes",
         "License": "GPL-3.0-or-later",
         "Name": "Prayer Times",

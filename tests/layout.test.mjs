@@ -242,11 +242,11 @@ test("bundled icons and applet metadata are complete", () => {
         assert.ok(svg.includes('viewBox="0 0 24 24"'), `${name} uses the 24px grid`);
         assert.ok(!svg.includes("currentColor"), `${name} is baked for mask tinting`);
     }
-    const appSvg = readFileSync(resolve(iconDir, "app.svg"), "utf8");
-    assert.match(appSvg, /^<svg/);
-    assert.ok(appSvg.includes('width="64"') && appSvg.includes('height="64"'));
+    const appPng = readFileSync(resolve(iconDir, "app.png"));
+    assert.equal(appPng.toString("latin1", 1, 4), "PNG");
+    assert.deepEqual([appPng.readUInt32BE(16), appPng.readUInt32BE(20)], [256, 256]);
     const metadata = JSON.parse(readFileSync(resolve(root, "package/metadata.json"), "utf8"));
-    assert.equal(metadata.KPlugin.Icon, "/icons/app.svg");
+    assert.equal(metadata.KPlugin.Icon, "/icons/app.png");
     assert.ok(existsSync(resolve(root, "package/contents", metadata.KPlugin.Icon.replace(/^\//, ""))));
     // No Thmanyah font files may be bundled in the package.
     const fontDir = resolve(root, "package/contents/fonts");
