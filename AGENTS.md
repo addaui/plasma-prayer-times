@@ -68,7 +68,7 @@ Standalone/offscreen runs may print `ComboBox: Binding loop detected for propert
 1. Run all Node and QML tests above; every test must pass.
 2. Upgrade the installed package (`./scripts/install.sh`) and run `plasmawindowed org.addaui.prayertimes`; check the journal for QML errors.
 3. Look at every affected UI state in a screenshot (read the image). Engine tests do not catch layout breakage.
-4. For user-facing changes: bump `KPlugin.Version` in `package/metadata.json`, update the version/what-works section in `README.md`, rebuild with `./scripts/package.sh`, and run `kbuildsycoca6 --noincremental`.
+4. For user-facing changes: bump `KPlugin.Version` in `package/metadata.json`, update `README.md` when a feature changes, redraw its pictures if they are outdated (`docs/images/source/`), rebuild with `./scripts/package.sh`, and run `kbuildsycoca6 --noincremental`.
 5. Report exactly what was verified and what was not. If a step was skipped, say so.
 
 ## Project rules
