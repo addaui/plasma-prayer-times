@@ -33,6 +33,7 @@ var TEXTS = {
     "Custom coordinates or a custom label": "अपने निर्देशांक या अपना नाम",
     "Label:": "नाम:",
     "Automatic city name": "शहर का स्वचालित नाम",
+    "Enter a latitude from -90 to 90 and a longitude from -180 to 180. Until then, the previous location is used.": "-90 से 90 के बीच अक्षांश और -180 से 180 के बीच देशांतर लिखें। तब तक पिछली जगह इस्तेमाल होगी।",
     "Coordinates:": "निर्देशांक:",
     "Latitude": "अक्षांश",
     "Longitude": "देशांतर",

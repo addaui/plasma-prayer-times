@@ -1,7 +1,9 @@
 .pragma library
 
 // Duas from the Quran, and from hadiths graded sahih or hasan on HadeethEnc
-// (hadeethenc.com). The Arabic is quoted exactly; the English gives the meaning.
+// (hadeethenc.com), all in Sunni collections. The verses are unchanged excerpts of
+// the Tanzil Quran Text, Copyright (C) 2007-2021 Tanzil Project, CC BY 3.0,
+// https://tanzil.net. The Arabic is quoted exactly; the English gives the meaning.
 // The other languages show the Arabic: a meaning needs a checked translation.
 
 function quran(ar, en, surahAr, surahEn, ref) {

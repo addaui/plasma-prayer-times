@@ -51,3 +51,14 @@ test("City names in the other languages", () => {
         for (const c of C.CITIES) assert.ok(!/[a-z]/i.test(C.label(c, lang)), `${lang} ${c.id}`);
     }
 });
+
+test("Typed coordinates: any decimal mark and digits, never cut short", () => {
+    for (const typed of ["48.8566", "48,8566", " +48.8566 ", "\u0664\u0668\u066b\u0668\u0665\u0666\u0666", "\u06f4\u06f8.\u06f8\u06f5\u06f6\u06f6"]) {
+        assert.equal(C.parseCoordinate(typed, 90), 48.8566, typed);
+    }
+    assert.equal(C.parseCoordinate("\u221233.9", 90), -33.9);
+    assert.equal(C.parseCoordinate("-180", 180), -180);
+    for (const typed of ["", "abc", "95", "-90.1", "48.85.66", "48.8566, 2.3522", "1e1", "-", "48N"]) {
+        assert.ok(Number.isNaN(C.parseCoordinate(typed, 90)), typed);
+    }
+});

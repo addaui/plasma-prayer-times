@@ -171,6 +171,8 @@ The other `tst_*.qml` files run the same way. On Fedora, `qmltestrunner` is in `
 - [Adhan.js](https://github.com/batoulapps/adhan-js) by Batoul Apps calculates the prayer times.
 - [Reem Kufi](https://github.com/aliftype/reem-kufi), [Noto Naskh Arabic](https://github.com/notofonts/arabic) and [Vazirmatn](https://github.com/rastikerdar/vazirmatn) are the included fonts. You can use any other installed font instead. Chinese and Hindi use your system's fonts.
 
+- The Quran verses are excerpts of the [Tanzil](https://tanzil.net) Quran text (CC BY 3.0), compared with the Madinah Mushaf of the King Fahd Complex. The hadiths come from Sunni collections and were checked on [HadeethEnc](https://hadeethenc.com).
+
 Their licences are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 ## Licence

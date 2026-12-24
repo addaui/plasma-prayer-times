@@ -33,6 +33,7 @@ var TEXTS = {
     "Custom coordinates or a custom label": "Koordinat atau label sendiri",
     "Label:": "Label:",
     "Automatic city name": "Nama kota otomatis",
+    "Enter a latitude from -90 to 90 and a longitude from -180 to 180. Until then, the previous location is used.": "Masukkan lintang dari -90 sampai 90 dan bujur dari -180 sampai 180. Sampai saat itu, lokasi sebelumnya dipakai.",
     "Coordinates:": "Koordinat:",
     "Latitude": "Lintang",
     "Longitude": "Bujur",

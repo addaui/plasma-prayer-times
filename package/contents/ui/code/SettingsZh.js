@@ -33,6 +33,7 @@ var TEXTS = {
     "Custom coordinates or a custom label": "自定义坐标或名称",
     "Label:": "名称：",
     "Automatic city name": "自动使用城市名",
+    "Enter a latitude from -90 to 90 and a longitude from -180 to 180. Until then, the previous location is used.": "请输入 -90 到 90 之间的纬度和 -180 到 180 之间的经度。在此之前会使用之前的位置。",
     "Coordinates:": "坐标：",
     "Latitude": "纬度",
     "Longitude": "经度",

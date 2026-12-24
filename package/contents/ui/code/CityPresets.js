@@ -114,3 +114,19 @@ function label(city, language) {
 function all() {
     return CITIES;
 }
+
+// A typed coordinate as a number, or NaN. Takes a dot or a comma as the decimal
+// mark and Arabic or Persian digits, whatever the system's own format is.
+function parseCoordinate(text, limit) {
+    var plain = String(text).trim()
+        .replace(/[\u200e\u200f\u061c]/g, "")
+        .replace(/[\u0660-\u0669]/g, function (c) { return c.charCodeAt(0) - 0x0660; })
+        .replace(/[\u06f0-\u06f9]/g, function (c) { return c.charCodeAt(0) - 0x06f0; })
+        .replace(/[,\u066b\u060c]/g, ".")
+        .replace(/[\u2212\u2013]/g, "-");
+    if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(plain)) {
+        return NaN;
+    }
+    var value = Number(plain);
+    return Math.abs(value) <= limit ? value : NaN;
+}

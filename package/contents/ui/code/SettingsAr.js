@@ -38,6 +38,7 @@ var TEXTS = {
     "Custom coordinates or a custom label": "إحداثيات أو تسمية مخصصة",
     "Label:": "التسمية:",
     "Automatic city name": "اسم المدينة تلقائيًا",
+    "Enter a latitude from -90 to 90 and a longitude from -180 to 180. Until then, the previous location is used.": "أدخل خط عرض بين \u200e-90 و90 وخط طول بين \u200e-180 و180. وحتى ذلك الحين يُستخدم الموقع السابق.",
     "Coordinates:": "الإحداثيات:",
     "Latitude": "خط العرض",
     "Longitude": "خط الطول",

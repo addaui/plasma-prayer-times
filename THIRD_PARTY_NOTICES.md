@@ -4,7 +4,7 @@
 
 - Project: https://github.com/batoulapps/adhan-js
 - Copyright: Batoul Apps
-- License: MIT
+- License: MIT, full text in `package/contents/licenses/Adhan-MIT.txt`
 - Use here: vendored as `vendor/adhan.umd.min.js` and wrapped for QML as
   `package/contents/ui/code/Adhan.js` by `scripts/vendor-adhan.mjs`.
 
@@ -30,6 +30,13 @@
 - License: SIL Open Font License 1.1, full text in `package/contents/fonts/OFL-NotoNaskhArabic.txt`
 - File: `NotoNaskhArabic-Variable.ttf`, the unmodified `NotoNaskhArabic[wght].ttf` from Fedora's
   `google-noto-naskh-arabic-vf-fonts` package.
+
+## Tanzil Quran Text
+
+- Project: https://tanzil.net
+- Copyright (C) 2007-2021 Tanzil Project
+- License: Creative Commons Attribution 3.0, notice in `package/contents/licenses/Tanzil-CC-BY-3.0.txt`
+- Use here: short, unchanged excerpts in `package/contents/ui/code/Duas.js`.
 
 ## Thmanyah font
 

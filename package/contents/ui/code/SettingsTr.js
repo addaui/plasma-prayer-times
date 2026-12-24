@@ -33,6 +33,7 @@ var TEXTS = {
     "Custom coordinates or a custom label": "Özel koordinatlar veya özel ad",
     "Label:": "Ad:",
     "Automatic city name": "Otomatik şehir adı",
+    "Enter a latitude from -90 to 90 and a longitude from -180 to 180. Until then, the previous location is used.": "-90 ile 90 arasında bir enlem ve -180 ile 180 arasında bir boylam girin. O zamana kadar önceki konum kullanılır.",
     "Coordinates:": "Koordinatlar:",
     "Latitude": "Enlem",
     "Longitude": "Boylam",

@@ -33,6 +33,7 @@ var TEXTS = {
     "Custom coordinates or a custom label": "اپنے محددات یا اپنا نام",
     "Label:": "نام:",
     "Automatic city name": "شہر کا خودکار نام",
+    "Enter a latitude from -90 to 90 and a longitude from -180 to 180. Until then, the previous location is used.": "عرض بلد \u200e-90 سے 90 اور طول بلد \u200e-180 سے 180 کے درمیان لکھیں۔ تب تک پچھلا مقام استعمال ہوگا۔",
     "Coordinates:": "محددات:",
     "Latitude": "عرض بلد",
     "Longitude": "طول بلد",

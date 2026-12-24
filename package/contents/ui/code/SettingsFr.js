@@ -33,6 +33,7 @@ var TEXTS = {
     "Custom coordinates or a custom label": "Coordonnées ou nom libres",
     "Label:": "Nom :",
     "Automatic city name": "Nom de ville automatique",
+    "Enter a latitude from -90 to 90 and a longitude from -180 to 180. Until then, the previous location is used.": "Saisissez une latitude de -90 à 90 et une longitude de -180 à 180. En attendant, le lieu précédent est utilisé.",
     "Coordinates:": "Coordonnées :",
     "Latitude": "Latitude",
     "Longitude": "Longitude",

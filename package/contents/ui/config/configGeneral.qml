@@ -125,6 +125,7 @@ KCM.SimpleKCM {
         page.cfg_locationName = "";
         page.cfg_latitude = entry.lat;
         page.cfg_longitude = entry.lon;
+        latitudeField.wrong = longitudeField.wrong = false;
         latitudeField.text = entry.lat.toFixed(4);
         longitudeField.text = entry.lon.toFixed(4);
         page.showAdvancedLocation = false;
@@ -133,8 +134,12 @@ KCM.SimpleKCM {
     function applyCoordinates(lat, lon) {
         page.cfg_latitude = lat;
         page.cfg_longitude = lon;
-        latitudeField.text = lat.toFixed(4);
-        longitudeField.text = lon.toFixed(4);
+        if (!latitudeField.wrong) {
+            latitudeField.text = lat.toFixed(4);
+        }
+        if (!longitudeField.wrong) {
+            longitudeField.text = lon.toFixed(4);
+        }
         syncCityCombo();
     }
 
@@ -240,13 +245,13 @@ KCM.SimpleKCM {
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 7
                 text: page.cfg_latitude.toFixed(4)
                 placeholderText: page.tr("Latitude")
-                validator: DoubleValidator { bottom: -90; top: 90; decimals: 6; notation: DoubleValidator.StandardNotation }
+                property bool wrong: false
+                onTextEdited: wrong = false
                 onEditingFinished: {
-                    var v = parseFloat(text);
-                    if (isFinite(v) && v >= -90 && v <= 90) {
+                    var v = CityPresets.parseCoordinate(text, 90);
+                    wrong = isNaN(v);
+                    if (!wrong && text !== page.cfg_latitude.toFixed(4)) {
                         page.applyCoordinates(v, page.cfg_longitude);
-                    } else {
-                        text = page.cfg_latitude.toFixed(4);
                     }
                 }
             }
@@ -255,13 +260,13 @@ KCM.SimpleKCM {
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 7
                 text: page.cfg_longitude.toFixed(4)
                 placeholderText: page.tr("Longitude")
-                validator: DoubleValidator { bottom: -180; top: 180; decimals: 6; notation: DoubleValidator.StandardNotation }
+                property bool wrong: false
+                onTextEdited: wrong = false
                 onEditingFinished: {
-                    var v = parseFloat(text);
-                    if (isFinite(v) && v >= -180 && v <= 180) {
+                    var v = CityPresets.parseCoordinate(text, 180);
+                    wrong = isNaN(v);
+                    if (!wrong && text !== page.cfg_longitude.toFixed(4)) {
                         page.applyCoordinates(page.cfg_latitude, v);
-                    } else {
-                        text = page.cfg_longitude.toFixed(4);
                     }
                 }
             }
@@ -269,9 +274,18 @@ KCM.SimpleKCM {
                 text: page.tr("Use Makkah")
                 onClicked: {
                     page.cfg_locationName = "";
+                    latitudeField.wrong = longitudeField.wrong = false;
                     page.applyCoordinates(21.4225, 39.8262);
                 }
             }
+        }
+
+        Kirigami.InlineMessage {
+            visible: page.showAdvancedLocation && (latitudeField.wrong || longitudeField.wrong)
+            Layout.fillWidth: true
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 28
+            type: Kirigami.MessageType.Error
+            text: page.tr("Enter a latitude from -90 to 90 and a longitude from -180 to 180. Until then, the previous location is used.")
         }
 
         QQC2.Label {

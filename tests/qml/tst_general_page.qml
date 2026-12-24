@@ -38,4 +38,32 @@ TestCase {
         compare(page.adjustmentSummary, "Fajr +2, Asr -3");
         page.destroy();
     }
+
+    function coordinateFields(item, found) {
+        for (var i = 0; i < item.children.length; i++) {
+            if (item.children[i].wrong !== undefined) found.push(item.children[i]);
+            coordinateFields(item.children[i], found);
+        }
+        return found;
+    }
+
+    function test_typedCoordinates() {
+        var comp = Qt.createComponent("../../package/contents/ui/config/configGeneral.qml", Component.PreferSynchronous);
+        var page = comp.createObject(null, { width: 700, height: 1000, cfg_languageMode: "en", showAdvancedLocation: true });
+        var fields = coordinateFields(page, []);
+        compare(fields.length, 2);
+        function type(field, text) { field.text = text; field.editingFinished(); }
+        type(fields[0], "48,8566");
+        compare(page.cfg_latitude, 48.8566);
+        type(fields[0], "95");
+        compare(fields[0].wrong, true);
+        compare(page.cfg_latitude, 48.8566, "a wrong latitude is not saved");
+        type(fields[1], "2.3522");
+        compare(page.cfg_longitude, 2.3522);
+        compare(fields[0].text, "95", "the wrong text stays, so it can be corrected");
+        page.applyCity(0);
+        compare(fields[0].wrong, false);
+        compare(fields[0].text, "21.4225");
+        page.destroy();
+    }
 }

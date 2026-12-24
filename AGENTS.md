@@ -1,6 +1,6 @@
 # AGENTS.md — Prayer Times Plasma widget
 
-Offline prayer-times widget for **KDE Plasma 6** (`org.addaui.prayertimes`), currently **v0.12.2**, installed for the current user. It is a pure QML + JavaScript KPackage: `package/` is the installable widget, `README.md` describes user-facing behavior, and `docs/DEVELOPMENT.md` is the deep engineering guide.
+Offline prayer-times widget for **KDE Plasma 6** (`org.addaui.prayertimes`), currently **v0.12.3**, installed for the current user. It is a pure QML + JavaScript KPackage: `package/` is the installable widget, `README.md` describes user-facing behavior, and `docs/DEVELOPMENT.md` is the deep engineering guide.
 
 ## Read the right reference before changing code
 
@@ -15,10 +15,10 @@ Offline prayer-times widget for **KDE Plasma 6** (`org.addaui.prayertimes`), cur
 Fedora 45, KDE Plasma 6.8.4, Qt 6.12.1, Wayland. Qt tools live in `/usr/lib64/qt6/bin` and are **not on `PATH`**: `qml`, `qmltestrunner`, `qmllint`. `plasmawindowed` and `kpackagetool6` are on `PATH`; `plasmoidviewer` is not installed. This is a local git repository with no remote yet. Qt logs go to the journal unless `QT_FORCE_STDERR_LOGGING=1` is set, so an empty stderr proves nothing.
 
 ```bash
-# Node unit tests (61)
+# Node unit tests (62)
 node --test tests/*.test.mjs
 
-# QML tests (72)
+# QML tests (73)
 for t in tst_engine tst_layout_page tst_notification tst_general_page tst_scenes tst_panel_dua; do
   QT_QPA_PLATFORM=offscreen /usr/lib64/qt6/bin/qmltestrunner -input tests/qml/$t.qml &
 done; QT_QUICK_CONTROLS_STYLE=org.kde.desktop QT_QPA_PLATFORM=offscreen /usr/lib64/qt6/bin/qmltestrunner -input tests/qml/tst_dropdowns.qml & wait
@@ -82,7 +82,7 @@ Standalone/offscreen runs may print `ComboBox: Binding loop detected for propert
 - **Stay Plasma 6.0+ compatible.** `X-Plasma-API-Minimum-Version` is `6.0`; avoid hard dependencies on APIs newer than Qt 6.6 without a runtime guard. Never import Union; use standard Plasma/Kirigami components and semantic tokens so Union styling is inherited automatically.
 - **Settings are translated.** Every text on a settings page goes through `tr("English text")` and needs an entry in every `code/Settings*.js`; a test finds missing and unused ones. No `i18n()`. Names of blocks and options come from `L10n`. Never translate a dua without a checked source: the other languages show the Arabic.
 - **No athan audio in the package.** The user chose not to download or bundle recordings; the athan plays a file they pick. Qt Multimedia is optional, so load it only through `AthanPlayer.qml` in a Loader.
-- **Duas are quoted exactly**, with their source, from the Quran or hadiths graded sahih or hasan. Check any new text against its source.
+- **Duas are quoted exactly**, with their source, from the Quran or from hadiths in Sunni collections graded sahih or hasan. Check any new text against its source.
 - **A drop-down whose choice rebuilds its own list or controls** applies it through `Qt.callLater`. Doing it during the click crashes Plasma; `tst_dropdowns.qml` covers this and only means something in the `org.kde.desktop` style.
 - **Settings order:** on every page and panel, what affects the most comes first. Each setting has one home, and an option that would do nothing right now is hidden.
 - **Keep edits scoped.** Preserve the user's existing settings schema keys and layout JSON compatibility; add migrations/defaults rather than renaming existing keys or element types.
