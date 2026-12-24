@@ -1,6 +1,6 @@
 # AGENTS.md — Prayer Times Plasma widget
 
-Offline prayer-times widget for **KDE Plasma 6** (`org.addaui.prayertimes`), currently **v0.8.0**, installed for the current user. It is a pure QML + JavaScript KPackage: `package/` is the installable widget, `README.md` describes user-facing behavior, and `docs/DEVELOPMENT.md` is the deep engineering guide.
+Offline prayer-times widget for **KDE Plasma 6** (`org.addaui.prayertimes`), currently **v0.9.0**, installed for the current user. It is a pure QML + JavaScript KPackage: `package/` is the installable widget, `README.md` describes user-facing behavior, and `docs/DEVELOPMENT.md` is the deep engineering guide.
 
 ## Read the right reference before changing code
 
@@ -15,13 +15,13 @@ Offline prayer-times widget for **KDE Plasma 6** (`org.addaui.prayertimes`), cur
 Fedora 45, KDE Plasma 6.8.4, Qt 6.12.1, Wayland. Qt tools live in `/usr/lib64/qt6/bin` and are **not on `PATH`**: `qml`, `qmltestrunner`, `qmllint`. `plasmawindowed` and `kpackagetool6` are on `PATH`; `plasmoidviewer` is not installed. This is a local git repository with no remote yet. Qt logs go to the journal unless `QT_FORCE_STDERR_LOGGING=1` is set, so an empty stderr proves nothing.
 
 ```bash
-# Node unit tests (46)
+# Node unit tests (53)
 node --test tests/*.test.mjs
 
-# QML tests (32)
+# QML tests (42)
 for t in tst_engine tst_layout_page tst_notification tst_general_page tst_scenes; do
-  QT_QPA_PLATFORM=offscreen /usr/lib64/qt6/bin/qmltestrunner -input tests/qml/$t.qml
-done
+  QT_QPA_PLATFORM=offscreen /usr/lib64/qt6/bin/qmltestrunner -input tests/qml/$t.qml &
+done; wait
 
 # Install / upgrade the widget for the current user
 ./scripts/install.sh
@@ -51,6 +51,7 @@ Settings pages are standalone QML files and can be smoke-tested directly (they d
 /usr/lib64/qt6/bin/qml package/contents/ui/config/configGeneral.qml
 /usr/lib64/qt6/bin/qml package/contents/ui/config/configLayout.qml
 /usr/lib64/qt6/bin/qml package/contents/ui/config/configAppearance.qml
+/usr/lib64/qt6/bin/qml package/contents/ui/config/configReminders.qml
 ```
 
 Standalone/offscreen runs may print `ComboBox: Binding loop detected for property "implicitWidth"` or `OverlaySheet: Binding loop detected` warnings. Those come from running KCM pages away from a real Plasma config dialog and have been benign; treat any `ReferenceError`, `TypeError`, or missing-property error as real.
@@ -74,7 +75,9 @@ Standalone/offscreen runs may print `ComboBox: Binding loop detected for propert
 - **Icons:** prayer glyphs, ornaments and `app.svg` are original solid shapes on a 24px grid, each with its own silhouette; check them at 18px. UI actions use Breeze icons. The sun path (`elements/SunArc.qml`) is the popup's only decoration, except in themes with a `scene`. In a scene, never draw a pattern behind text: art and small text get separate areas (Rawshan was replaced for breaking this). Do not add badges or watermarks.
 - **Do not touch the user's panel config or the older unrelated “Salaat Prayer Times” widget.** `scripts/install.sh` only installs/upgrades this package; the user adds or removes the widget.
 - **Stay Plasma 6.0+ compatible.** `X-Plasma-API-Minimum-Version` is `6.0`; avoid hard dependencies on APIs newer than Qt 6.6 without a runtime guard. Never import Union; use standard Plasma/Kirigami components and semantic tokens so Union styling is inherited automatically.
-- **Settings chrome is English for now.** Widget content and the customizer preview use `L10n`; config pages use plain English strings so they can run standalone. Keep `config.qml`'s `i18n()` (real KCM context supplies it). Localizing settings chrome is open work.
+- **Settings are bilingual.** Every text on a settings page goes through `tr("English text")` and needs an Arabic entry in `code/SettingsText.js`; a test finds missing and unused ones. No `i18n()`. Names of blocks and options come from `L10n`.
+- **No athan audio in the package.** The user chose not to download or bundle recordings; the athan plays a file they pick. Qt Multimedia is optional, so load it only through `AthanPlayer.qml` in a Loader.
+- **Duas are quoted exactly**, with their source, from the Quran or hadiths graded sahih or hasan. Check any new text against its source.
 - **Keep edits scoped.** Preserve the user's existing settings schema keys and layout JSON compatibility; add migrations/defaults rather than renaming existing keys or element types.
 
 ## Code map (details in `docs/DEVELOPMENT.md`)
@@ -85,10 +88,10 @@ Standalone/offscreen runs may print `ComboBox: Binding loop detected for propert
 | Rendering pipeline | `SurfaceView.qml` → `SectionView.qml` → `ElementHost.qml` → `elements/*.qml` |
 | Themes / fonts | `ThemeTokens.qml`, `FontBundle.qml`, `code/ThemePresets.js` |
 | Sun path | `elements/SunArc.qml`, `code/SunCurve.js` |
-| Themes with their own popup | `SceneBase.qml` (shared logic), `SceneUfuq.qml` + `SkyCanvas.qml` + `code/Sky.js`, `SceneKhatt.qml`, `SceneZellij.qml` + `Rosette.qml` + `code/Khatam.js`, `SceneRows/SceneDates/SceneText.qml`, `ThemeSwatch.qml` |
-| Pure logic | `code/PrayerEngine.js`, `Hijri.js`, `HijriData.js`, `L10n*.js`, `LayoutModel.js`, `Presets.js`, `ElementRegistry.js`, `Notifications.js`, `CityPresets.js`, `PreviewState.js` |
+| Themes with their own popup | `SceneBase.qml` (shared logic), `SceneSahar.qml` + `WallCanvas.qml`, `SceneFajr.qml` + `DawnCanvas.qml`, `SceneLayl.qml` + `DialCanvas.qml`, `SceneUfuq.qml` + `SkyCanvas.qml` + `code/Sky.js`, `SceneKhatt.qml`, `SceneZellij.qml` + `Rosette.qml` + `code/Khatam.js`, `SceneRows/SceneDates/SceneText.qml`, `ThemeSwatch.qml` |
+| Pure logic | `code/PrayerEngine.js`, `Hijri.js`, `HijriData.js`, `L10n*.js`, `LayoutModel.js`, `Presets.js`, `ElementRegistry.js`, `Notifications.js`, `CityPresets.js`, `PreviewState.js`, `LayoutEdit.js` (block moves, undo), `Duas.js`, `SettingsText.js` |
 | Adhan wrapper | `code/Adhan.js` (generated by `scripts/vendor-adhan.mjs` from `vendor/adhan.umd.min.js`) |
-| Settings pages | `ui/config/configGeneral.qml`, `configLayout.qml`, `configAppearance.qml` |
+| Settings pages | `ui/config/configGeneral.qml`, `configLayout.qml`, `configAppearance.qml`, `configReminders.qml`; parts: `BlockCanvas.qml`, `NumberField.qml`, `SaveStatus.qml`, `SettingsLanguage.qml` |
 | Schema / package | `contents/config/main.xml`, `config.qml`, `metadata.json` |
 | Assets | `contents/icons/*` (original glyphs), `contents/fonts/*` (Reem Kufi, Noto Naskh Arabic, Vazirmatn + OFL texts) |
 | Verification | `tests/*.test.mjs`, `tests/qml/tst_*.qml`, visual harnesses `tests/qml/{DayHarness,SceneHarness,VisualHarness,GalleryHarness,StatusHarness}.qml` |

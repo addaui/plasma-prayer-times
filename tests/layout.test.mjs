@@ -24,9 +24,9 @@ const PreviewState = loadQmlJs(resolve(base, "PreviewState.js"), { PrayerEngine:
 const SURFACES = ["panelHorizontal", "panelVertical", "full"];
 const INVALID = Symbol("invalid");
 
-test("registry: 13 elements, existing components, complete manifests and translations", () => {
+test("registry: 14 elements, existing components, complete manifests and translations", () => {
     const all = Registry.list();
-    assert.equal(all.length, 13);
+    assert.equal(all.length, 14);
     assert.deepEqual(Registry.groups(), ["prayer", "time", "progress", "meta", "visual"]);
     const seen = new Set();
     for (const el of all) {
@@ -39,9 +39,9 @@ test("registry: 13 elements, existing components, complete manifests and transla
             assert.ok(cat.strings[`group.${el.group}`], `group ${el.group} in ${cat.id}`);
             for (const p of el.props) {
                 assert.ok(cat.strings[p.labelKey], `${el.type}.${p.key} label in ${cat.id}`);
-                assert.ok(["enum", "bool", "text"].includes(p.type), `${el.type}.${p.key} type`);
+                assert.ok(["enum", "bool", "text", "size"].includes(p.type), `${el.type}.${p.key} type`);
                 assert.ok(Object.prototype.hasOwnProperty.call(p, "default"), `${el.type}.${p.key} default`);
-                if (p.type === "enum") {
+                if (p.type === "enum" || p.type === "size") {
                     assert.ok(Array.isArray(p.options) && p.options.length > 0, `${el.type}.${p.key} options`);
                     for (const opt of p.options) {
                         assert.ok(cat.strings[opt.labelKey], `option ${opt.labelKey} in ${cat.id}`);
@@ -81,7 +81,7 @@ test("presets: every item exists, every prop is valid, and all surfaces are pres
                     for (const [key, value] of Object.entries(item.props)) {
                         const def = propDefs.get(key);
                         assert.ok(def, `${name}.${surface}: unknown prop ${item.type}.${key}`);
-                        if (def.type === "enum") {
+                        if (def.type === "enum" || def.type === "size") {
                             assert.ok(def.options.some(o => o.value === value), `${name}.${surface}: bad enum ${item.type}.${key}=${value}`);
                         } else if (def.type === "bool") {
                             assert.equal(typeof value, "boolean", `${name}.${surface}: ${item.type}.${key}`);

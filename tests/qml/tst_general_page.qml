@@ -5,7 +5,7 @@ TestCase {
     function test_citySelection() {
         var comp = Qt.createComponent("../../package/contents/ui/config/configGeneral.qml", Component.PreferSynchronous);
         verify(comp.status === Component.Ready, "compile: " + comp.errorString());
-        var page = comp.createObject(null, { width: 700, height: 1000 });
+        var page = comp.createObject(null, { width: 700, height: 1000, cfg_languageMode: "en" });
         verify(page !== null);
         compare(page.cfg_latitude, 21.4225);
         compare(page.cityIndex, 0, "Makkah selected by default");

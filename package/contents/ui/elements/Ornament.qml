@@ -24,7 +24,7 @@ Item {
         height: root.iconSize
         source: Qt.resolvedUrl("../../icons/ornament-" + root.variant + ".svg")
         isMask: true
-        color: root.tokens ? root.tokens.ornamentColor : "#0F6B4F"
+        color: root.element && root.element.style && root.element.style.color ? root.element.style.color : root.tokens ? root.tokens.ornamentColor : "#0F6B4F"
     }
 
     Image {

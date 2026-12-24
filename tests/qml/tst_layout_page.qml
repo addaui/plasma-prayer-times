@@ -3,181 +3,189 @@ import QtTest
 
 TestCase {
     id: testCase
-    name: "LayoutPageLogic"
+    name: "LayoutPage"
     when: windowShown
+    visible: true
+    width: 1000
+    height: 700
 
+    property var component: null
     property var page: null
 
     function initTestCase() {
-        var comp = Qt.createComponent("../../package/contents/ui/config/configLayout.qml", Component.PreferSynchronous);
-        verify(comp.status === Component.Ready, "configLayout.qml should compile: " + comp.errorString());
-        page = comp.createObject(null, {
-            width: 700,
-            height: 900,
-            cfg_layoutJson: "",
-            cfg_languageMode: "ar",
-            cfg_use24Hour: false,
-            cfg_digitStyle: "auto"
-        });
-        verify(page !== null, "page should be created");
+        component = Qt.createComponent("../../package/contents/ui/config/configLayout.qml", Component.PreferSynchronous);
+        verify(component.status === Component.Ready, "configLayout.qml should compile: " + component.errorString());
     }
-
-    function cleanupTestCase() {
-        if (page) {
-            page.destroy();
-            page = null;
+    function init() {
+        page = open("en", "");
+    }
+    function open(lang, json) {
+        var p = createTemporaryObject(component, testCase, { width: 1000, height: 700, cfg_languageMode: lang, cfg_layoutJson: json });
+        verify(p !== null, "page should be created");
+        waitForRendering(p);
+        return p;
+    }
+    function types(p) {
+        return p.currentSections.map(function (s) { return s.items.map(function (i) { return i.type; }).join(","); }).join(" | ");
+    }
+    function find(item, test) {
+        for (var i = 0; i < item.children.length; i++) {
+            var child = item.children[i];
+            var hit = test(child) ? child : find(child, test);
+            if (hit) {
+                return hit;
+            }
         }
+        return null;
     }
-
-    function typesOf(items) {
-        var out = [];
-        for (var i = 0; i < items.length; i++) {
-            out.push(items[i].type);
+    // The block for an element in the canvas.
+    function block(p, type) {
+        var hit = find(p, function (c) { return c.held !== undefined && c.dropHere !== undefined && c.element.type === type; });
+        verify(hit !== null, "block for " + type);
+        return hit;
+    }
+    // Moves with a real pointer from one item's middle to a point in another.
+    function drag(from, to, x, y) {
+        var end = to.mapToItem(testCase, x, y);
+        var start = from.mapToItem(testCase, from.width / 2, from.height / 2);
+        mousePress(testCase, start.x, start.y);
+        for (var i = 1; i <= 8; i++) {
+            mouseMove(testCase, start.x + (end.x - start.x) * i / 8, start.y + (end.y - start.y) * i / 8, 5, Qt.LeftButton);
         }
-        return out.join(",");
+        mouseRelease(testCase, end.x, end.y);
+        wait(30);
     }
 
-    function test_01_defaultsAndAdd() {
-        compare(page.currentSurface, "panelHorizontal");
-        compare(page.currentSections.length, 1);
-        compare(typesOf(page.currentSections[0].items), "next.icon,next.name,next.time,countdown");
-        compare(page.presetIndex, 1, "Next Prayer preset selected");
+    readonly property string start: "next.icon,next.name,next.time,countdown"
 
-        page.addElement("hijri.date");
-        compare(page.currentSections[0].items.length, 5);
-        compare(page.currentSections[0].items[4].type, "hijri.date");
-        compare(page.selectedElement.type, "hijri.date");
-        verify(page.cfg_layoutJson.indexOf("hijri.date") >= 0, "cfg JSON updated");
-        verify(page.presetIndex === 0, "editing marks surface custom");
-    }
-
-    function test_02_dropMovesBetweenSections() {
-        page.addSection();
-        compare(page.currentSections.length, 2);
-        compare(page.activeSection, 1);
-
-        // Move the first element of section 0 to the empty section 1.
-        page.handleDrop(1, "move:0:0");
-        compare(page.currentSections[0].items.length, 4);
-        compare(page.currentSections[1].items.length, 1);
-        compare(page.currentSections[1].items[0].type, "next.icon");
-        compare(page.selectedSection, 1);
-        compare(page.selectedIndex, 0);
-
-        // Palette add to section 0 by drop.
-        page.handleDrop(0, "add:divider");
-        compare(page.currentSections[0].items.length, 5);
-        compare(page.currentSections[0].items[4].type, "divider");
-
-        // Restore one section.
-        page.deleteSection(1);
-        compare(page.currentSections.length, 1);
-    }
-
-    function test_03_presetsAndSurfaces() {
-        page.applyPreset("minimal");
-        compare(page.presetIndex, 2);
-        compare(typesOf(page.currentSections[0].items), "next.icon,next.time");
-        page.applyPreset("hero");
-        compare(page.presetIndex, 4);
-        compare(typesOf(page.currentSections[0].items), "next.icon,next.name,countdown");
-
-        page.setSurface("full");
-        compare(page.currentSurface, "full");
-        compare(page.previewWidth, 360);
-        compare(page.currentSections.length, 5, "full keeps the default Next Prayer preset");
-        compare(typesOf(page.currentSections[3].items), "prayer.list");
-
-        page.setSurface("panelVertical");
-        compare(page.previewWidth, 84);
-        page.applyPreset("allPrayers");
-        compare(page.presetIndex, 3);
-
-        page.setSurface("full");
-        compare(page.currentSections.length, 5, "full surface was not changed by panelVertical preset");
-    }
-
-    function test_04_inspectorMutations() {
-        page.setSurface("panelHorizontal");
-        page.applyPreset("nextPrayer");
-        page.selectItem(0, 2); // next.time
-        compare(page.selectedElement.type, "next.time");
-        compare(page.selectedElement.props.size, "m");
-        page.setItemProp(page.selectedSection, page.selectedIndex, "size", "l");
-        compare(page.selectedElement.props.size, "l");
-        verify(page.cfg_layoutJson.indexOf("\"size\":\"l\"") >= 0);
-        page.setItemFit(page.selectedSection, page.selectedIndex, "hideTight");
-        compare(page.selectedElement.fit, "hideTight");
-        page.setItemFit(page.selectedSection, page.selectedIndex, "keep");
-        compare(page.selectedElement.fit, "keep");
-
-        // Section property change
-        page.setSectionProp(0, "gap", "l");
-        compare(page.currentSections[0].gap, "l");
-        page.setSectionProp(0, "align", "start");
-        compare(page.currentSections[0].align, "start");
-    }
-
-    function test_05_removeAndKeyboardMove() {
-        page.applyPreset("nextPrayer");
-        page.setSurface("panelHorizontal");
-        page.applyPreset("nextPrayer");
-        // items: icon, name, time, countdown
-        page.selectItem(0, 2);
-        page.removeItem(0, 0); // remove before selection -> selection shifts
-        compare(page.currentSections[0].items.length, 3);
-        compare(page.selectedIndex, 1);
-        compare(page.selectedElement.type, "next.time");
-
-        page.moveItem(0, 1, 1); // move selected time later
-        compare(typesOf(page.currentSections[0].items), "next.name,countdown,next.time");
-        compare(page.selectedIndex, 2);
-        compare(page.selectedElement.type, "next.time");
-
-        page.removeItem(0, 2); // remove selected
+    function test_clickSelectsWithoutADialog() {
+        compare(types(page), start);
         compare(page.selectedElement, null);
+        mouseClick(block(page, "next.time"));
+        compare(page.selectedElement.type, "next.time");
+        verify(!page.changed, "selecting is not a change");
+        verify(page.inspectorProps.length > 0);
     }
 
-    function test_06_previewLanguageDoesNotMutateConfig() {
-        var before = page.cfg_layoutJson;
-        page.previewLanguageMode = "ar";
-        verify(page.cfg_layoutJson === before);
-        compare(page.l10n.lang, "ar");
-        page.previewLanguageMode = "en";
-        verify(page.cfg_layoutJson === before);
-        compare(page.l10n.lang, "en");
-        page.previewLanguageMode = "auto";
+    function test_dragWithinARow() {
+        var target = block(page, "countdown");
+        drag(block(page, "next.icon"), target, target.width - 3, target.height / 2);
+        compare(types(page), "next.name,next.time,countdown,next.icon");
+        compare(page.selectedElement.type, "next.icon");
+        verify(page.changed);
+        page.undo();
+        compare(types(page), start);
+        verify(!page.changed);
+        page.redo();
+        compare(types(page), "next.name,next.time,countdown,next.icon");
     }
 
-    function test_07_externalCfgReloadAndCorruptJson() {
-        page.cfg_layoutJson = "{not valid json";
-        compare(page.currentSections.length, 1);
-        compare(typesOf(page.currentSections[0].items), "next.icon,next.name,next.time,countdown");
-        compare(page.presetIndex, 1);
+    function test_dragWithinARowRightToLeft() {
+        var p = open("ar", "");
+        var target = block(p, "countdown");
+        drag(block(p, "next.icon"), target, 3, target.height / 2);
+        compare(types(p), "next.name,next.time,countdown,next.icon");
     }
 
-    function test_08_presetsAndMoveViaInspector() {
-        page.setSurface("panelHorizontal");
+    function test_dragToANewRowAndBack() {
+        var icon = block(page, "next.icon");
+        drag(block(page, "countdown"), icon, icon.width / 2, icon.height + 40);
+        compare(types(page), "next.icon,next.name,next.time | countdown");
+        drag(block(page, "next.time"), block(page, "countdown"), 3, 10);
+        compare(types(page), "next.icon,next.name | next.time,countdown");
+        icon = block(page, "next.icon");
+        drag(block(page, "next.time"), icon, icon.width / 2, -9);
+        compare(types(page), "next.time | next.icon,next.name | countdown");
+    }
+
+    function test_dragFromTheAddTab() {
+        var tabs = find(page, function (c) { return c.addItem !== undefined && c.count === 3; });
+        tabs.currentIndex = 1;
+        wait(100);
+        var tile = find(page, function (c) { return c.visible && c.clicked !== undefined && c.modelData && c.modelData.type === "next.icon"; });
+        verify(tile !== null);
+        drag(tile, block(page, "next.time"), 3, 10);
+        compare(types(page), "next.icon,next.name,next.icon,next.time,countdown");
+        compare(page.selectedIndex, 2);
+    }
+
+    function test_dropOutsideChangesNothing() {
+        drag(block(page, "countdown"), testCase, 400, 20);
+        compare(types(page), start);
+        verify(!page.changed);
+    }
+
+    function test_addRemoveDuplicateStep() {
+        page.addElement("hijri.date");
+        compare(types(page), start + ",hijri.date");
+        compare(page.selectedElement.type, "hijri.date");
+        page.step(1);
+        compare(types(page), start + " | hijri.date");
+        page.step(-1);
+        compare(types(page), start + ",hijri.date");
+        page.duplicateItem(0, 0);
+        compare(page.selectedIndex, 1);
+        page.removeItem(0, 1);
+        compare(types(page), start + ",hijri.date");
+        compare(page.selectedElement, null);
+        page.setSurface("full");
+        page.addElement("dua");
+        compare(page.selectedRow.align, "stretch");
+    }
+
+    function test_exactValues() {
+        page.selectItem(0, 1);
+        var controls = page.inspectorProps;
+        page.setItemProp("size", 23);
+        page.setItemProp("size", 24);
+        compare(page.selectedElement.props.size, 24);
+        verify(page.inspectorProps === controls || JSON.stringify(page.inspectorProps) === JSON.stringify(controls));
+        page.undo();
+        verify(page.selectedElement.props.size !== 23, "one slider drag is one step");
+        page.setStyle("before", 7);
+        compare(page.selectedElement.style.before, 7);
+        page.setStyle("before", undefined);
+        verify(!page.selectedElement.style);
+        page.selectRow(0);
+        page.setRowProp("gap", 11);
+        compare(page.selectedRow.gap, 11);
+        page.setSurfaceProp("spacing", 3);
+        compare(page.currentLayout.spacing, 3);
+    }
+
+    function test_savedAndNotApplied() {
         page.applyPreset("minimal");
-        page.addSection();
-        var target = page.currentSections.length - 1;
-        compare(page.currentSections.length, 2);
-        page.selectItem(0, 0); // next.icon in Section 1
-        compare(page.selectedElement.type, "next.icon");
-        compare(page.sectionChoices.length, 2);
-        page.moveItemToSection(0, 0, target);
-        compare(page.currentSections[0].items.length, 1);
-        compare(page.currentSections[0].items[0].type, "next.time");
-        compare(page.currentSections[target].items.length, 1);
-        compare(page.currentSections[target].items[0].type, "next.icon");
-        compare(page.selectedSection, target);
-        compare(page.selectedIndex, 0);
-        compare(page.selectedElement.type, "next.icon");
-        // Preset helpers used by the gallery.
-        page.resetPreset(); // custom -> Next Prayer
+        compare(page.currentPresetName, "minimal");
+        compare(page.savedPresetName, "nextPrayer");
+        verify(page.changed);
+        page.saveConfig();
+        verify(!page.changed);
+        compare(page.savedPresetName, "minimal");
+        page.applyPreset("hero");
+        page.backToSaved();
+        compare(page.currentPresetName, "minimal");
+        verify(!page.changed);
+        page.undo();
+        compare(page.currentPresetName, "hero", "going back can be undone");
+    }
+
+    function test_surfacesAreSeparate() {
+        page.applyPreset("minimal");
+        page.setSurface("full");
         compare(page.currentPresetName, "nextPrayer");
-        compare(page.presetTitle("hero"), "Hero");
-        verify(page.presetHint("hero").length > 0);
-        compare(page.presetTitle("minimal"), "Minimal");
+        compare(page.selectedSection, -1);
+    }
+
+    function test_previewLanguageDoesNotChangeSettings() {
+        var before = page.cfg_layoutJson;
+        page.otherLanguage = true;
+        compare(page.l10n.lang, "ar");
+        compare(page.cfg_layoutJson, before);
+    }
+
+    function test_corruptJson() {
+        var p = open("en", "{not valid json");
+        compare(types(p), start);
+        verify(!p.changed);
     }
 }

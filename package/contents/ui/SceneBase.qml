@@ -54,6 +54,38 @@ Item {
             : l10n.template("ago", { duration: l10n.countdown(fake, format, false) });
     }
 
+    readonly property double targetMs: hovered ? hovered.time : valid ? Math.floor(prayerState.now / 60000) * 60000 : 0
+    // Pointing at a prayer sends the sun there; the clock's own ticks just jump.
+    property double viewMs: 0
+    property bool ready: false
+    Component.onCompleted: {
+        viewMs = targetMs;
+        ready = true;
+    }
+    onTargetMsChanged: {
+        if (!ready) {
+            return;
+        }
+        travel.stop();
+        if (motion > 0 && Math.abs(targetMs - viewMs) > 120000) {
+            travel.from = viewMs;
+            travel.to = targetMs;
+            travel.start();
+        } else {
+            viewMs = targetMs;
+        }
+    }
+    NumberAnimation {
+        id: travel
+        target: base
+        property: "viewMs"
+        duration: base.motion * 4
+        easing.type: Easing.InOutCubic
+    }
+
+    // Endless motion runs only while someone can see it.
+    readonly property bool live: motion > 0 && visible && Window.window !== null && Window.window.visible
+
     // Height beyond what the design needs, for scenes to hand out.
     readonly property real extra: Math.max(0, height - implicitHeight)
     // Design units: 1 at the default grid unit and text size.

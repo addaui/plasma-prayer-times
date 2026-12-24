@@ -95,3 +95,26 @@ function at(curve, times, ms, hijriDay) {
         moon: { x: moon.x, y: moon.y, phase: phase, visible: moon.y > 0 && h < 0 }
     };
 }
+
+// The lit part of the moon, from new (0) through full (0.5) and back.
+function drawMoon(ctx, x, y, r, phase) {
+    ctx.fillStyle = "rgba(180,196,245,0.16)";
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    var side = phase <= 0.5 ? 1 : -1;
+    var terminator = Math.cos(phase * 2 * Math.PI) * r * side;
+    ctx.beginPath();
+    for (var i = 0; i <= 48; i++) {
+        var a = i <= 24 ? -Math.PI / 2 + Math.PI * i / 24 : Math.PI / 2 - Math.PI * (i - 24) / 24;
+        var px = Math.cos(a) * (i <= 24 ? r * side : terminator);
+        if (i === 0) {
+            ctx.moveTo(x + px, y + Math.sin(a) * r);
+        } else {
+            ctx.lineTo(x + px, y + Math.sin(a) * r);
+        }
+    }
+    ctx.closePath();
+    ctx.fillStyle = "#EEF1FF";
+    ctx.fill();
+}

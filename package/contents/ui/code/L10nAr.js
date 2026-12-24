@@ -25,6 +25,10 @@ var strings = {
     "notify.atBody": "دخل وقت الصلاة.",
     "notify.preTitle": "باقي {duration} على {prayer}",
     "notify.preBody": "تذكير بموعد الصلاة.",
+    "notify.duaTitle": "دعاء",
+    "notify.afterAthan": "الدعاء بعد الأذان",
+    "athan.stop": "أوقف الأذان",
+    "athan.playing": "أذان {prayer}",
     "notify.testTitle": "إشعار تجريبي من مواقيت الصلاة",
     "notify.testBody": "الإشعارات تعمل. يمكنك تفعيل تذكيرات الصلاة من إعدادات الواجهة.",
 
@@ -89,6 +93,7 @@ var strings = {
     "el.customText": "نص مخصص",
     "el.ornament": "زخرفة",
     "el.divider": "فاصل",
+    "el.dua": "دعاء",
 
     "prop.size": "الحجم",
     "prop.emphasis": "الإبراز",
@@ -104,6 +109,7 @@ var strings = {
     "prop.showTomorrowHint": "قول «فجر الغد» بعد العشاء",
     "prop.style": "الصيغة",
     "prop.text": "النص",
+    "prop.showSource": "إظهار المصدر",
     "prop.fit": "عند ضيق المساحة",
     "prop.direction": "الاتجاه",
     "prop.align": "المحاذاة",

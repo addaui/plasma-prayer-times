@@ -5,29 +5,31 @@ var PRESETS = [
         id: "sahar",
         name: "Sahar",
         nameAr: "سحر",
-        card: "#F6F1E7",
-        gradientTop: "#F7F2E8",
-        gradientBottom: "#E4ECE3",
-        text: "#1E2B24",
-        muted: "#5C6A61",
-        accent: "#0F6B4F",
+        scene: "sahar",
+        card: "#F4E6D2",
+        gradientTop: "#F4E6D2",
+        gradientBottom: "#EBD6BA",
+        text: "#2E1B10",
+        muted: "#6B5140",
+        accent: "#0E5A50",
         onAccent: "#FFFFFF",
-        track: "#CFDDD3",
-        ornamentColor: "#0F6B4F"
+        track: "#DEC9AE",
+        ornamentColor: "#0E5A50"
     },
     {
         id: "layl",
         name: "Layl",
         nameAr: "ليل",
-        card: "#101A2B",
-        gradientTop: "#142238",
-        gradientBottom: "#0A1220",
-        text: "#F3E9D2",
-        muted: "#9CAAC0",
-        accent: "#E0B25B",
-        onAccent: "#1A1408",
-        track: "#2C3A52",
-        ornamentColor: "#E0B25B"
+        scene: "layl",
+        card: "#0B1026",
+        gradientTop: "#111942",
+        gradientBottom: "#0B1026",
+        text: "#F1F0FA",
+        muted: "#A0A6CC",
+        accent: "#F2C879",
+        onAccent: "#1E1608",
+        track: "#2A3158",
+        ornamentColor: "#F2C879"
     },
     {
         id: "nur",
@@ -48,15 +50,16 @@ var PRESETS = [
         id: "fajr",
         name: "Fajr",
         nameAr: "فجر",
-        card: "#EEF2F9",
-        gradientTop: "#F3F6FB",
-        gradientBottom: "#E1E8F4",
-        text: "#1C2639",
-        muted: "#59667D",
-        accent: "#5368AA",
+        scene: "fajr",
+        card: "#F6F4FC",
+        gradientTop: "#EEEBFF",
+        gradientBottom: "#FFEDE8",
+        text: "#23213F",
+        muted: "#5D5A7C",
+        accent: "#5443B0",
         onAccent: "#FFFFFF",
-        track: "#D3DCEC",
-        ornamentColor: "#5368AA"
+        track: "#DCD8EE",
+        ornamentColor: "#5443B0"
     },
     {
         id: "ufuq",
@@ -124,6 +127,20 @@ var GLAZES = {
 
 function glaze(id) {
     return GLAZES[id] || GLAZES.fajr;
+}
+
+// Fajr's four drifting colors for each prayer; all light enough for dark text.
+var DAWNS = {
+    fajr: ["#C9D4FF", "#E9CDF8", "#FFD3C8", "#BFE3F5"],
+    sunrise: ["#FFE0B0", "#FFC4BE", "#FFE9D2", "#CFE4FF"],
+    dhuhr: ["#BDE5FF", "#FFF0B8", "#D2F2E4", "#C6DCFF"],
+    asr: ["#FFDF9F", "#FFCBA8", "#F7EBC8", "#CDE8DE"],
+    maghrib: ["#FFBDA9", "#F6B2D0", "#FFD9A3", "#CDBBF2"],
+    isha: ["#BFC8F5", "#D5C2F0", "#B9DDF0", "#E6D0F5"]
+};
+
+function dawn(id) {
+    return DAWNS[id] || DAWNS.fajr;
 }
 
 var DEFAULT_ID = "sahar";

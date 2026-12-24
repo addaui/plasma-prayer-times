@@ -26,8 +26,8 @@ Text {
     font.family: tokens ? (display ? tokens.displayFamily : tokens.fontFamily) : ""
     readonly property real basePx: tokens ? (display ? tokens.displayPx(props.size) : tokens.fontPx(props.size || "m")) : 16
     font.pixelSize: basePx
-    font.weight: (props.emphasis || "primary") === "primary" ? (display ? Font.DemiBold : Font.Medium) : Font.Normal
-    color: tokens ? tokens.colorFor(props.emphasis || "primary") : "black"
+    font.weight: tokens ? tokens.weightOf(element, (props.emphasis || "primary") === "primary" ? (display ? Font.DemiBold : Font.Medium) : Font.Normal) : Font.Normal
+    color: tokens ? tokens.inkOf(element, props.emphasis || "primary") : "black"
     horizontalAlignment: Text.AlignLeft // mirrored for RTL by the surface
     // Long names ("Fajr tomorrow") shrink to fit a narrow popup.
     font.wordSpacing: display ? basePx * 0.1 : 0

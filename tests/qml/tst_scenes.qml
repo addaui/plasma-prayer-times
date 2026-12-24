@@ -73,7 +73,7 @@ TestCase {
     }
 
     function test_scenes_load_and_preview_data() {
-        return [{ tag: "ufuq" }, { tag: "khatt" }, { tag: "zellij" }];
+        return [{ tag: "sahar" }, { tag: "fajr" }, { tag: "layl" }, { tag: "ufuq" }, { tag: "khatt" }, { tag: "zellij" }];
     }
     function test_scenes_load_and_preview(row) {
         var card = make(row.tag, "ar", stateAt(16, 50));
@@ -118,6 +118,5 @@ TestCase {
     function test_scene_can_be_turned_off() {
         compare(make("ufuq", "ar", stateAt(10, 0), { themeLayout: false }).sceneMode, false);
         compare(make("ufuq", "ar", stateAt(10, 0), { backgroundMode: "plain" }).sceneMode, false);
-        compare(make("layl", "ar", stateAt(10, 0)).sceneMode, false);
     }
 }

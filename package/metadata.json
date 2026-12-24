@@ -15,7 +15,7 @@
         "License": "GPL-3.0+",
         "Name": "Prayer Times",
         "Name[ar]": "مواقيت الصلاة",
-        "Version": "0.8.0"
+        "Version": "0.9.0"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
 }

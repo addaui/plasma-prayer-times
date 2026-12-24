@@ -12,8 +12,8 @@ Text {
     text: props.text && props.text.length > 0 ? props.text : (l10n ? l10n.t("title") : "")
     font.family: tokens ? tokens.fontFamily : ""
     font.pixelSize: tokens ? tokens.fontPx(props.size || "l") : 22
-    font.weight: (props.emphasis || "primary") === "primary" ? Font.Medium : Font.Normal
-    color: tokens ? tokens.colorFor(props.emphasis || "primary") : "black"
+    font.weight: tokens ? tokens.weightOf(element, (props.emphasis || "primary") === "primary" ? Font.Medium : Font.Normal) : Font.Normal
+    color: tokens ? tokens.inkOf(element, props.emphasis || "primary") : "black"
     horizontalAlignment: Text.AlignLeft // mirrored for RTL by the surface
     textFormat: Text.PlainText
     wrapMode: Text.NoWrap

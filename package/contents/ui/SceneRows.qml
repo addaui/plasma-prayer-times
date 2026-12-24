@@ -29,7 +29,7 @@ ColumnLayout {
             Rectangle {
                 anchors.fill: parent
                 radius: 10 * root.scene.unit
-                color: row.isNext ? root.nextFill : Qt.rgba(1, 1, 1, row.pointed ? 0.08 : 0)
+                color: row.isNext ? root.nextFill : Qt.alpha(root.textColor, row.pointed ? 0.08 : 0)
             }
             RowLayout {
                 anchors.fill: parent

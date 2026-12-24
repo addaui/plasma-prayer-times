@@ -12,6 +12,33 @@ function clone(value) {
     return JSON.parse(JSON.stringify(value));
 }
 
+function numberIn(value, min, max) {
+    return typeof value === "number" && isFinite(value) ? Math.max(min, Math.min(max, value)) : undefined;
+}
+
+// Optional exact adjustments; anything left at its default is not stored.
+var STYLE_RANGES = {
+    before: [-40, 80, 0], after: [-40, 80, 0], shift: [-40, 40, 0], opacity: [0.1, 1, 1], weight: [100, 900, 0]
+};
+
+function normalizeStyle(raw) {
+    if (!raw || typeof raw !== "object") {
+        return null;
+    }
+    var out = {};
+    for (var key in STYLE_RANGES) {
+        var range = STYLE_RANGES[key];
+        var value = numberIn(raw[key], range[0], range[1]);
+        if (value !== undefined && raw[key] !== range[2]) {
+            out[key] = value;
+        }
+    }
+    if (typeof raw.color === "string" && /^#[0-9A-Fa-f]{6}$/.test(raw.color)) {
+        out.color = raw.color;
+    }
+    return Object.keys(out).length > 0 ? out : null;
+}
+
 function normalizeItem(raw) {
     if (!raw || typeof raw !== "object" || typeof raw.type !== "string" || raw.type.length === 0) {
         return null;
@@ -33,7 +60,12 @@ function normalizeItem(raw) {
             }
         }
     }
-    return { type: raw.type, props: props, fit: fit };
+    var item = { type: raw.type, props: props, fit: fit };
+    var style = normalizeStyle(raw.style);
+    if (style) {
+        item.style = style;
+    }
+    return item;
 }
 
 function normalizeSection(raw) {
@@ -42,7 +74,10 @@ function normalizeSection(raw) {
     }
     var direction = ["row", "column", "auto"].indexOf(raw.direction) >= 0 ? raw.direction : "row";
     var align = ["start", "center", "end", "stretch"].indexOf(raw.align) >= 0 ? raw.align : "center";
-    var gap = ["xs", "s", "m", "l"].indexOf(raw.gap) >= 0 ? raw.gap : "s";
+    var gap = ["xs", "s", "m", "l"].indexOf(raw.gap) >= 0 ? raw.gap : numberIn(raw.gap, 0, 80);
+    if (gap === undefined) {
+        gap = "s";
+    }
     var items = [];
     if (Array.isArray(raw.items)) {
         for (var i = 0; i < raw.items.length; i++) {
@@ -52,7 +87,12 @@ function normalizeSection(raw) {
             }
         }
     }
-    return { direction: direction, align: align, gap: gap, items: items };
+    var out = { direction: direction, align: align, gap: gap, items: items };
+    var before = numberIn(raw.before, -40, 80);
+    if (before) {
+        out.before = before;
+    }
+    return out;
 }
 
 function normalizeSurface(raw, surfaceName) {
@@ -67,7 +107,17 @@ function normalizeSurface(raw, surfaceName) {
             sections.push(section);
         }
     }
-    return { sections: sections };
+    var out = { sections: sections };
+    // Exact space between rows and around the popup, when the user set it.
+    var spacing = numberIn(raw.spacing, 0, 80);
+    if (spacing !== undefined) {
+        out.spacing = spacing;
+    }
+    var padding = numberIn(raw.padding, 0, 60);
+    if (padding !== undefined) {
+        out.padding = padding;
+    }
+    return out;
 }
 
 function normalizeDoc(raw) {

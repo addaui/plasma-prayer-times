@@ -59,6 +59,39 @@
         <entry name="notifyPreMinutes" type="Int">
             <default>10</default>
         </entry>
+        <entry name="settingsLanguage" type="String">
+            <default>widget</default>
+        </entry>
+        <entry name="athanEnabled" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="athanFile" type="String">
+            <default></default>
+        </entry>
+        <entry name="athanFajrFile" type="String">
+            <default></default>
+        </entry>
+        <entry name="athanVolume" type="Double">
+            <default>0.8</default>
+        </entry>
+        <entry name="athanPrayers" type="String">
+            <default>fajr,dhuhr,asr,maghrib,isha</default>
+        </entry>
+        <entry name="athanDua" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="duaEnabled" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="duaPerDay" type="Int">
+            <default>3</default>
+        </entry>
+        <entry name="duaFrom" type="Int">
+            <default>8</default>
+        </entry>
+        <entry name="duaTo" type="Int">
+            <default>22</default>
+        </entry>
     </group>
 
     <group name="Appearance">

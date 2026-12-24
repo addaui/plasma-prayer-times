@@ -24,9 +24,9 @@ Item {
         text: root.displayText
         font.family: root.tokens ? root.tokens.fontFamily : ""
         font.pixelSize: root.tokens ? root.tokens.fontPx(root.props.size || "m") : 16
-        font.weight: Font.Medium
+        font.weight: root.tokens ? root.tokens.weightOf(root.element, Font.Medium) : Font.Normal
         font.features: ({ "tnum": 1 })
-        color: root.tokens ? root.tokens.colorFor(root.props.emphasis || "accent") : "black"
+        color: root.tokens ? root.tokens.inkOf(root.element, root.props.emphasis || "accent") : "black"
         horizontalAlignment: Text.AlignLeft // mirrored for RTL by the surface
         textFormat: Text.PlainText
         wrapMode: Text.NoWrap

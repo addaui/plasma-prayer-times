@@ -11,7 +11,7 @@ Item {
     readonly property var props: element && element.props ? element.props : ({})
     readonly property string prayerId: prayerState && prayerState.isValid && prayerState.next ? prayerState.next.id : "fajr"
     readonly property real iconSize: tokens ? tokens.iconPx(props.size || "m") : 24
-    readonly property color iconColor: tokens ? tokens.colorFor("accent") : "#0F6B4F"
+    readonly property color iconColor: tokens ? tokens.inkOf(element, "accent") : "#0F6B4F"
 
     implicitWidth: iconSize
     implicitHeight: iconSize

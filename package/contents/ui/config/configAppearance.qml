@@ -10,7 +10,9 @@ import "../code/LayoutModel.js" as LayoutModel
 import "../code/PreviewState.js" as PreviewState
 import "../code/ThemePresets.js" as ThemePresets
 
-KCM.SimpleKCM {
+// Theme, background and text. The preview is pinned beside the choices and
+// shows the user's own popup layout.
+KCM.AbstractKCM {
     id: page
 
     property string cfg_fontFamily: ""
@@ -22,52 +24,55 @@ KCM.SimpleKCM {
     property string cfg_backgroundImage: ""
     property real cfg_backgroundDim: 0.45
 
-    // Read-only preview context (also supplied by the config dialog).
+    // Read-only context for the preview, supplied by the settings window.
     property string cfg_languageMode: "system"
+    property string cfg_settingsLanguage: "widget"
     property bool cfg_use24Hour: false
     property string cfg_digitStyle: "auto"
+    property string cfg_layoutJson: ""
 
-    readonly property var installedFonts: {
-        var fonts = Qt.fontFamilies();
-        var copy = [];
-        for (var i = 0; i < fonts.length; i++) {
-            copy.push(fonts[i]);
-        }
-        copy.sort(function (a, b) { return a.localeCompare(b); });
-        return copy;
-    }
-    property var fontModel: []
-    readonly property bool chosenFontMissing: cfg_fontFamily.length > 0 && installedFonts.indexOf(cfg_fontFamily) < 0
+    framedView: false
 
-    readonly property var previewAppearance: ({
-        fontFamily: page.cfg_fontFamily,
-        fontScale: page.cfg_fontScale,
-        colorSource: page.cfg_colorSource,
-        customTheme: page.cfg_customTheme,
-        themeLayout: page.cfg_themeLayout,
-        backgroundMode: page.cfg_backgroundMode,
-        backgroundImage: page.cfg_backgroundImage,
-        backgroundDim: page.cfg_backgroundDim
+    readonly property var appearance: ({
+        fontFamily: cfg_fontFamily,
+        fontScale: cfg_fontScale,
+        colorSource: cfg_colorSource,
+        customTheme: cfg_customTheme,
+        themeLayout: cfg_themeLayout,
+        backgroundMode: cfg_backgroundMode,
+        backgroundImage: cfg_backgroundImage,
+        backgroundDim: cfg_backgroundDim
     })
-    readonly property var previewState: PreviewState.make()
-    readonly property string previewLanguage: {
-        var loc = Qt.locale();
-        var langs = loc && loc.uiLanguages && loc.uiLanguages.length > 0 ? loc.uiLanguages : [loc && loc.name ? loc.name : "en"];
-        return L10n.resolveLanguage(page.cfg_languageMode, langs);
+    property var saved: ({})
+    readonly property bool changed: JSON.stringify(saved) !== JSON.stringify(appearance)
+    Component.onCompleted: saved = appearance
+    function saveConfig() { // called by the settings window on Apply
+        saved = appearance;
     }
-    readonly property var previewL10n: L10n.make(previewLanguage, page.cfg_digitStyle, page.cfg_use24Hour)
-    readonly property var previewLayout: LayoutModel.defaults().surfaces.full
+    function backToSaved() {
+        var old = saved;
+        for (var key in old) {
+            page["cfg_" + key] = old[key];
+        }
+    }
 
+    readonly property bool custom: cfg_colorSource === "custom"
+    readonly property var theme: ThemePresets.get(cfg_customTheme)
+    readonly property var fontModel: [{ value: "", text: tr("Built-in: Reem Kufi and naskh") }].concat(
+        Qt.fontFamilies().slice().sort(function (a, b) { return a.localeCompare(b); }).map(function (f) { return { value: f, text: f }; }))
+    readonly property bool chosenFontMissing: cfg_fontFamily.length > 0 && Qt.fontFamilies().indexOf(cfg_fontFamily) < 0
+    readonly property string previewLanguage: L10n.resolveLanguage(cfg_languageMode, texts.uiLanguages)
+    readonly property var previewState: PreviewState.make()
     readonly property var backgroundModel: [
-        { value: "theme", text: "Preset background" },
-        { value: "plain", text: "Solid card color" },
-        { value: "image", text: "Image with dim overlay" }
+        { value: "theme", text: tr("Theme background") },
+        { value: "plain", text: tr("Solid color") },
+        { value: "image", text: tr("Image") }
     ]
 
+    function tr(text, values) {
+        return texts.tr(text, values);
+    }
     function indexForValue(model, value) {
-        if (!model) {
-            return 0;
-        }
         for (var i = 0; i < model.length; i++) {
             if (model[i].value === value) {
                 return i;
@@ -75,282 +80,268 @@ KCM.SimpleKCM {
         }
         return 0;
     }
-
-    function refreshFonts() {
-        var model = [{ value: "", text: "Bundled: Reem Kufi and naskh" }];
-        for (var i = 0; i < installedFonts.length; i++) {
-            model.push({ value: installedFonts[i], text: installedFonts[i] });
+    function pick(id) {
+        cfg_colorSource = id === "system" ? "system" : "custom";
+        if (id !== "system") {
+            cfg_customTheme = id;
         }
-        fontModel = model;
     }
 
-    Component.onCompleted: refreshFonts()
-
-    Ui.FontBundle {
-        id: bundledFonts
+    SettingsLanguage {
+        id: texts
+        settingsMode: page.cfg_settingsLanguage
+        widgetMode: page.cfg_languageMode
     }
-
+    Ui.FontBundle { id: bundledFonts }
     Ui.ThemeTokens {
         id: previewTokens
-        appearance: page.previewAppearance
+        appearance: page.appearance
         bundledFamily: bundledFonts.family
         bundledArabicFamily: bundledFonts.arabicFamily
         bundledDisplayFamily: bundledFonts.displayFamily
         language: page.previewLanguage
     }
-
     FileDialog {
         id: imageDialog
-        title: "Choose background image"
+        title: page.tr("Choose background image")
         nameFilters: ["Images (*.png *.jpg *.jpeg *.webp *.svg)"]
         onAccepted: page.cfg_backgroundImage = selectedFile.toString()
     }
 
-    Kirigami.FormLayout {
-        // Live preview
-        Item {
-            Kirigami.FormData.isSection: true
-            Kirigami.FormData.label: "Preview"
-            Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: 392
-            Layout.preferredHeight: previewFull.height + 16
+    Item {
+        id: body
+        anchors.fill: parent
+        LayoutMirroring.enabled: texts.isRtl
+        LayoutMirroring.childrenInherit: true
 
-            Rectangle {
-                anchors.fill: parent
-                radius: previewTokens.cardRadius + 8
-                color: "transparent"
-                border.width: 1
-                border.color: previewTokens.borderColor
-            }
+        Rectangle {
+            id: previewPane
+            anchors.left: parent.left
+            width: Math.min(Math.round(parent.width * 0.48), 420)
+            height: parent.height
+            color: Kirigami.Theme.alternateBackgroundColor
+            clip: true
 
-            Ui.FullRepresentation {
-                id: previewFull
-                x: 8
-                y: 8
-                width: 376
-                height: naturalHeight
-                preview: true
-                layout: page.previewLayout
-                prayerState: page.previewState
-                tokens: previewTokens
-                l10n: page.previewL10n
-            }
-        }
-
-        QQC2.Label {
-            Kirigami.FormData.isSection: true
-            text: "Typography"
-            font.bold: true
-        }
-
-        QQC2.ComboBox {
-            id: fontCombo
-            Kirigami.FormData.label: "Font:"
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 18
-            model: page.fontModel
-            textRole: "text"
-            valueRole: "value"
-            currentIndex: page.indexForValue(page.fontModel, page.cfg_fontFamily)
-            onActivated: page.cfg_fontFamily = currentValue
-        }
-
-        QQC2.Label {
-            visible: page.chosenFontMissing
-            Layout.maximumWidth: Kirigami.Units.gridUnit * 26
-            wrapMode: Text.WordWrap
-            color: Kirigami.Theme.negativeTextColor
-            font: Kirigami.Theme.smallFont
-            text: "The selected font is not installed and will be ignored. Install it with your system font manager, then reopen this page."
-        }
-
-        QQC2.Label {
-            Layout.maximumWidth: Kirigami.Units.gridUnit * 28
-            wrapMode: Text.WordWrap
-            opacity: 0.78
-            font: Kirigami.Theme.smallFont
-            text: {
-                if (page.cfg_fontFamily.length > 0 && !page.chosenFontMissing) {
-                    return "All widget text uses \"" + page.cfg_fontFamily + "\".";
+            RowLayout {
+                id: statusBar
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.margins: Kirigami.Units.largeSpacing
+                SaveStatus {
+                    language: texts
+                    changed: page.changed
                 }
-                if (page.cfg_fontFamily.length > 0) {
-                    return "That font is not installed, so the bundled fonts are used instead.";
+                Item { Layout.fillWidth: true }
+                QQC2.ToolButton {
+                    icon.name: "document-revert-symbolic"
+                    text: page.tr("Go back to saved")
+                    display: QQC2.AbstractButton.IconOnly
+                    enabled: page.changed
+                    onClicked: page.backToSaved()
+                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.text: text
                 }
-                return "The large prayer name uses Reem Kufi. Other text uses Noto Naskh Arabic in Arabic and Vazirmatn in English. Pick a font above to use one family for everything.";
+            }
+            Item {
+                id: stage
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.bottom: statusBar.top
+                anchors.margins: Kirigami.Units.largeSpacing
+                Ui.FullRepresentation {
+                    anchors.centerIn: parent
+                    width: Math.max(minWidth, Math.min(360, naturalWidth))
+                    height: naturalHeight
+                    scale: Math.min(1, stage.width / width, stage.height / height)
+                    preview: true
+                    layout: LayoutModel.load(page.cfg_layoutJson).surfaces.full
+                    prayerState: page.previewState
+                    tokens: previewTokens
+                    l10n: L10n.make(page.previewLanguage, page.cfg_digitStyle, page.cfg_use24Hour)
+                }
             }
         }
 
-        RowLayout {
-            Kirigami.FormData.label: "Text size:"
-            QQC2.Slider {
-                id: scaleSlider
-                Layout.preferredWidth: Kirigami.Units.gridUnit * 14
-                from: 0.85
-                to: 1.30
-                stepSize: 0.05
-                value: page.cfg_fontScale
-                onValueChanged: {
-                    if (Math.abs(page.cfg_fontScale - value) > 0.001) {
-                        page.cfg_fontScale = value;
+        QQC2.ScrollView {
+            id: scroll
+            anchors.left: previewPane.right
+            anchors.right: parent.right
+            height: parent.height
+            contentWidth: availableWidth
+            QQC2.ScrollBar.horizontal.policy: QQC2.ScrollBar.AlwaysOff
+
+            Item {
+                width: scroll.availableWidth
+                implicitHeight: form.implicitHeight + Kirigami.Units.largeSpacing * 2
+
+                component Note: QQC2.Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    opacity: 0.75
+                    font: Kirigami.Theme.smallFont
+                }
+                ColumnLayout {
+                    id: form
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: Kirigami.Units.largeSpacing
+                    anchors.rightMargin: Kirigami.Units.largeSpacing * 2 // room for the scroll bar
+                    spacing: Kirigami.Units.largeSpacing
+
+                    Kirigami.Heading { level: 3; text: page.tr("Colors") }
+                    ThemeCard { themeId: "system"; title: page.tr("Same as the system") }
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 2
+                        rowSpacing: Kirigami.Units.largeSpacing
+                        columnSpacing: Kirigami.Units.largeSpacing
+                        Repeater {
+                            model: ThemePresets.list()
+                            ThemeCard {
+                                required property var modelData
+                                themeId: modelData.id
+                                theme: modelData
+                                title: texts.isRtl ? modelData.nameAr : modelData.name
+                            }
+                        }
+                    }
+                    QQC2.CheckBox {
+                        id: ownDesign
+                        Layout.fillWidth: true
+                        visible: page.custom && !!page.theme.scene
+                        enabled: page.cfg_backgroundMode === "theme"
+                        text: page.tr("Use this theme's own popup design")
+                        checked: page.cfg_themeLayout
+                        onToggled: page.cfg_themeLayout = checked
+                    }
+                    Note {
+                        visible: ownDesign.visible
+                        text: page.tr("Turn this off to keep the theme's colors with the popup you made on the Layout page. The theme's own design needs the theme background.")
+                    }
+                    Note { visible: page.custom; text: page.tr("Panels stay transparent and use the theme's text colors.") }
+
+                    Kirigami.Heading { level: 3; visible: page.custom; text: page.tr("Background") }
+                    QQC2.ComboBox {
+                        visible: page.custom
+                        Layout.fillWidth: true
+                        model: page.backgroundModel
+                        textRole: "text"
+                        valueRole: "value"
+                        currentIndex: page.indexForValue(page.backgroundModel, page.cfg_backgroundMode)
+                        onActivated: page.cfg_backgroundMode = currentValue
+                        Accessible.name: page.tr("Background")
+                    }
+                    RowLayout {
+                        visible: page.custom && page.cfg_backgroundMode === "image"
+                        QQC2.TextField {
+                            Layout.fillWidth: true
+                            text: page.cfg_backgroundImage
+                            placeholderText: page.tr("Path or URL to an image")
+                            onEditingFinished: page.cfg_backgroundImage = text
+                        }
+                        QQC2.Button { text: page.tr("Browse…"); onClicked: imageDialog.open() }
+                    }
+                    NumberField {
+                        visible: page.custom && page.cfg_backgroundMode === "image"
+                        language: texts
+                        label: page.tr("Dim the image")
+                        suffix: "%"
+                        to: 85
+                        value: Math.round(page.cfg_backgroundDim * 100)
+                        automatic: Math.abs(page.cfg_backgroundDim - 0.45) < 0.001
+                        onEdited: function (v) { page.cfg_backgroundDim = v / 100; }
+                        onCleared: page.cfg_backgroundDim = 0.45
+                    }
+
+                    Kirigami.Heading { level: 3; text: page.tr("Text") }
+                    QQC2.Label { text: page.tr("Font") }
+                    QQC2.ComboBox {
+                        Layout.fillWidth: true
+                        model: page.fontModel
+                        textRole: "text"
+                        valueRole: "value"
+                        currentIndex: page.indexForValue(page.fontModel, page.cfg_fontFamily)
+                        onActivated: page.cfg_fontFamily = currentValue
+                        Accessible.name: page.tr("Font")
+                    }
+                    QQC2.Label {
+                        visible: page.chosenFontMissing
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        color: Kirigami.Theme.negativeTextColor
+                        text: page.tr("This font is not installed, so the built-in fonts are used.")
+                    }
+                    NumberField {
+                        language: texts
+                        label: page.tr("Text size")
+                        suffix: "%"
+                        from: 80
+                        to: 135
+                        value: Math.round(page.cfg_fontScale * 100)
+                        automatic: Math.abs(page.cfg_fontScale - 1) < 0.001
+                        onEdited: function (v) { page.cfg_fontScale = v / 100; }
+                        onCleared: page.cfg_fontScale = 1
                     }
                 }
             }
-            QQC2.Label {
-                text: Math.round(scaleSlider.value * 100) + "%"
-                Layout.minimumWidth: Kirigami.Units.gridUnit * 3
-            }
         }
+    }
 
-        QQC2.Label {
-            Kirigami.FormData.isSection: true
-            text: "Colors & background"
-            font.bold: true
+    component ThemeCard: QQC2.AbstractButton {
+        id: card
+        property string themeId
+        property var theme: null // null = the system's colors
+        property string title
+        readonly property bool current: page.custom ? page.theme.id === themeId : themeId === "system"
+        readonly property bool inUse: page.saved.colorSource === "custom"
+            ? ThemePresets.get(page.saved.customTheme).id === themeId : themeId === "system"
+        Layout.fillWidth: true
+        Layout.preferredWidth: 1
+        implicitHeight: cardColumn.implicitHeight + 12
+        onClicked: page.pick(themeId)
+        Accessible.name: title
+        background: Rectangle {
+            radius: Kirigami.Units.cornerRadius + 2
+            color: Kirigami.Theme.alternateBackgroundColor
+            border.width: card.current ? 2 : 1
+            border.color: card.current || card.hovered || card.activeFocus ? Kirigami.Theme.highlightColor
+                : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.15)
         }
-
-        QQC2.ComboBox {
-            id: colorSourceCombo
-            Kirigami.FormData.label: "Color source:"
-            model: [
-                { value: "system", text: "Follow system / Plasma theme (including Union)" },
-                { value: "custom", text: "Custom theme" }
-            ]
-            textRole: "text"
-            valueRole: "value"
-            currentIndex: page.indexForValue(model, page.cfg_colorSource)
-            onActivated: page.cfg_colorSource = currentValue
-        }
-
-        Flow {
-            Kirigami.FormData.label: "Preset:"
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 28
-            spacing: Kirigami.Units.smallSpacing
-
-            Repeater {
-                model: ThemePresets.list()
-                delegate: Rectangle {
-                    id: themeCard
-                    required property var modelData
-                    readonly property bool selected: page.cfg_colorSource === "custom" && page.cfg_customTheme === modelData.id
-                    width: Kirigami.Units.gridUnit * 8
-                    height: Kirigami.Units.gridUnit * 4.7
-                    radius: 8
-                    color: Kirigami.Theme.alternateBackgroundColor
-                    border.width: selected ? 2 : 1
-                    border.color: selected ? Kirigami.Theme.highlightColor : Kirigami.Theme.disabledTextColor
-                    opacity: page.cfg_colorSource === "custom" ? 1.0 : 0.72
-
-                    Ui.ThemeSwatch {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.margins: 4
-                        height: parent.height * 0.6
-                        theme: themeCard.modelData
+        contentItem: Item {
+            ColumnLayout {
+                id: cardColumn
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.margins: card.theme ? 4 : 6
+                spacing: 4
+                Loader {
+                    active: card.theme !== null
+                    visible: active
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Kirigami.Units.gridUnit * 3.4
+                    sourceComponent: Ui.ThemeSwatch {
+                        theme: card.theme
                         prayerState: page.previewState
                         displayFamily: bundledFonts.displayFamily
                     }
-
-                    Text {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        anchors.margins: 5
-                        text: themeCard.modelData.name + " · " + themeCard.modelData.nameAr
-                        color: Kirigami.Theme.textColor
-                        font.pixelSize: Math.round(Kirigami.Units.gridUnit * 0.68)
-                        horizontalAlignment: Text.AlignHCenter
-                        elide: Text.ElideRight
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            page.cfg_colorSource = "custom";
-                            page.cfg_customTheme = themeCard.modelData.id;
-                        }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 4
+                    Layout.rightMargin: 4
+                    QQC2.Label { Layout.fillWidth: true; text: card.title; elide: Text.ElideRight }
+                    QQC2.Label {
+                        visible: card.inUse || card.current
+                        text: card.inUse ? page.tr("In use") : page.tr("Selected")
+                        color: card.inUse ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.highlightColor
+                        font: Kirigami.Theme.smallFont
                     }
                 }
             }
-        }
-
-        QQC2.CheckBox {
-            id: themeLayoutCheck
-            Kirigami.FormData.label: "Popup:"
-            visible: page.cfg_colorSource === "custom" && !!ThemePresets.get(page.cfg_customTheme).scene
-            enabled: page.cfg_backgroundMode === "theme"
-            text: "Use this theme's own design"
-            checked: page.cfg_themeLayout
-            onToggled: page.cfg_themeLayout = checked
-        }
-
-        QQC2.Label {
-            visible: themeLayoutCheck.visible
-            Layout.maximumWidth: Kirigami.Units.gridUnit * 28
-            wrapMode: Text.WordWrap
-            opacity: 0.75
-            font: Kirigami.Theme.smallFont
-            text: "Turn this off to keep the theme's colors with the popup layout you made on the Layout page. Your layout is never changed. The theme's own design needs the preset background."
-        }
-
-        QQC2.ComboBox {
-            id: backgroundModeCombo
-            Kirigami.FormData.label: "Background:"
-            enabled: page.cfg_colorSource === "custom"
-            model: page.backgroundModel
-            textRole: "text"
-            valueRole: "value"
-            currentIndex: page.indexForValue(page.backgroundModel, page.cfg_backgroundMode)
-            onActivated: page.cfg_backgroundMode = currentValue
-        }
-
-        RowLayout {
-            visible: enabled && page.cfg_backgroundMode === "image"
-            enabled: visible
-            Kirigami.FormData.label: "Image:"
-
-            QQC2.TextField {
-                id: imageField
-                Layout.preferredWidth: Kirigami.Units.gridUnit * 15
-                text: page.cfg_backgroundImage
-                placeholderText: "Path or URL to an image"
-                onEditingFinished: page.cfg_backgroundImage = text
-            }
-            QQC2.Button {
-                text: "Browse…"
-                onClicked: imageDialog.open()
-            }
-        }
-
-        RowLayout {
-            visible: enabled && page.cfg_backgroundMode === "image"
-            enabled: visible
-            Kirigami.FormData.label: "Image dim:"
-
-            QQC2.Slider {
-                id: dimSlider
-                Layout.preferredWidth: Kirigami.Units.gridUnit * 14
-                from: 0
-                to: 0.85
-                stepSize: 0.05
-                value: page.cfg_backgroundDim
-                onValueChanged: {
-                    if (Math.abs(page.cfg_backgroundDim - value) > 0.001) {
-                        page.cfg_backgroundDim = value;
-                    }
-                }
-            }
-            QQC2.Label {
-                text: Math.round(dimSlider.value * 100) + "%"
-                Layout.minimumWidth: Kirigami.Units.gridUnit * 3
-            }
-        }
-
-        QQC2.Label {
-            Layout.maximumWidth: Kirigami.Units.gridUnit * 28
-            wrapMode: Text.WordWrap
-            opacity: 0.75
-            font: Kirigami.Theme.smallFont
-            text: "Follow System uses Plasma's own widget background and colors, so Breeze, third-party styles, and Breeze (Union) stay in sync. A custom theme draws its own card in the popup/desktop view; compact panels stay transparent."
         }
     }
 }

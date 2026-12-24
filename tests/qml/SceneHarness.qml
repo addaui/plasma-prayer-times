@@ -6,7 +6,7 @@ import "../../package/contents/ui/code/LayoutModel.js" as LayoutModel
 import "../../package/contents/ui/code/PrayerEngine.js" as PrayerEngine
 
 // Themes that draw their own popup, through the day and at awkward sizes.
-//   qml tests/qml/SceneHarness.qml -- ufuq            (or khatt, zellij)
+//   qml tests/qml/SceneHarness.qml -- ufuq            (or sahar, fajr, layl, khatt, zellij)
 //   qml tests/qml/SceneHarness.qml -- ufuq out.png    saves a picture and quits
 QQC2.ApplicationWindow {
     id: win
@@ -19,7 +19,7 @@ QQC2.ApplicationWindow {
     readonly property var args: {
         var list = Qt.application.arguments;
         var at = list.indexOf("--");
-        return at >= 0 ? list.slice(at + 1) : list.filter(function (a) { return /^(ufuq|khatt|zellij)$|\.png$/.test(a); });
+        return at >= 0 ? list.slice(at + 1) : list.filter(function (a) { return /^(sahar|fajr|layl|ufuq|khatt|zellij)$|\.png$/.test(a); });
     }
     readonly property string themeId: args.length > 0 ? args[0] : "ufuq"
     readonly property string output: args.length > 1 ? args[1] : ""

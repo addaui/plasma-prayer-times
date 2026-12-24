@@ -2,14 +2,14 @@
 
 Deep reference for agents working in this repository. Start with [`AGENTS.md`](../AGENTS.md) for commands, rules, and the read order. This file explains how the pieces connect, the contracts and gotchas that are not obvious from the code, and the recipes for common changes.
 
-Last updated for **v0.5.0** (2026-12-23).
+Last updated for **v0.9.0** (2026-12-24).
 
 ## 1. What exists
 
 - Pure QML/JS Plasma 6 applet, package id `org.addaui.prayertimes`.
 - **Offline** prayer calculation with Adhan.js 4.4.6 (vendored UMD bundle), 12 named methods, Shafi/Hanafi Asr, per-prayer minute adjustments, polar-circle fallback, Hijri date conversion, notifications, localized widget content (Arabic/English), bundled OFL fonts (Reem Kufi, Vazirmatn), data-driven customizable layouts with a preset gallery + section builder + inspector sheets, system/custom themes, offline city presets.
 - No C++ plugin, no build system, no runtime dependencies besides Plasma 6 / Qt 6.
-- The folder is not a git repository.
+- Local git repository, no remote yet.
 - Installed for the current user at `~/.local/share/plasma/plasmoids/org.addaui.prayertimes/`; archived package in `dist/`.
 
 Document map:
@@ -62,7 +62,7 @@ QML files and their responsibilities:
 | `ui/ElementHost.qml` | Loads `Registry.componentFor(type)` (`"elements/X.qml"`), sizes host from item implicit size, sets `Layout.fillWidth` for `align: stretch`/divider, passes context via `Binding { when: loader.item !== null }`. Also passes `surface` and `availableWidth` only to `prayer.list`. |
 | `ui/ThemeTokens.qml` | Resolves semantic colors, font families, pixel sizes, gaps, padding/radius. System mode reads `Kirigami.Theme`; custom mode reads `ThemePresets.js`. Fonts: an explicit installed family replaces everything; otherwise `fontFamily` is Vazirmatn and `displayFamily` is Reem Kufi. |
 | `ui/FontBundle.qml` | Loads the bundled variable fonts; exposes `.family` (Vazirmatn), `.arabicFamily` (Noto Naskh Arabic) and `.displayFamily` (Reem Kufi). |
-| `ui/SceneBase.qml` | Logic shared by themes that draw the whole popup: shown prayer, pointing at a prayer (`point(id, inside)`), `elapsed`, wait text, design units (`unit`, `px()`), `extra` height, `motion` (0 when animations are off). `FullRepresentation` loads `SceneUfuq`, `SceneKhatt` or `SceneZellij` when `tokens.scene` is set and the state is valid. |
+| `ui/SceneBase.qml` | Logic shared by themes that draw the whole popup: shown prayer, pointing at a prayer (`point(id, inside)`), `elapsed`, wait text, design units (`unit`, `px()`), `extra` height, `motion` (0 when animations are off), `live` (endless motion only while visible), `viewMs` (a clock that travels to the pointed prayer). `FullRepresentation` loads `Scene<Name>.qml` for `tokens.scene` with `setSource(url, properties)` (its first size must be right) when `tokens.scene` is set and the state is valid. |
 | `ui/SkyCanvas.qml` | Ufuq landscape for any moment `ms`; colors and positions come from `code/Sky.js`. Keep the sun below `clearTop`: `tst_scenes` reads the pixels behind the text and requires 4.5:1. |
 | `ui/SurfaceView.qml` `fitHeight` | Panel thickness. Two naskh lines need 58 px at natural spacing, so in a thinner panel the line boxes overlap. |
 | `ui/elements/*.qml` | One root component per element type. Inputs: `element` (`{type, props, fit}`), `prayerState`, `tokens`, `l10n`; `prayer.list` also gets `surface`/`availableWidth`. |
@@ -103,14 +103,16 @@ All modules are QML JS libraries: first line `.pragma library`; imports use **`.
 - Each catalog is a module with `id`, `nativeName`, `direction`, `strings`, and `formatHM(hours, minutes, short, digits)` (plus helpers). Arabic handles singular/dual (`ساعتين`, `دقيقتين`)/3–10/11+.
 - Strings include widget labels, prayer names, Hijri/Gregorian months + weekdays, methods, element/prop/option labels for the Inspector, `notify.*`, and `status.*`.
 - **Adding a language:** create `L10nXx.js` implementing the same fields/functions, import it in `L10n.js`, append to `CATALOGS`, add it to `resolveLanguage` supported lookup automatically, and add tests. The language combo in `configGeneral.qml` is currently hard-coded to system/ar/en and must also be updated in `languageModel`.
-- **Settings chrome is still English**; only widget content, Inspector labels, previews, notifications, and status cards use `L10n`. Config pages intentionally avoid `i18n()` so they can run standalone. `config.qml` uses `i18n()` for tab names (KCM supplies it).
+- Settings pages use `SettingsText.js` instead: a dictionary keyed by the English text, reached through `SettingsLanguage.qml` and each page's `tr()`. `config.qml` translates the page names the same way, from the applied settings.
 
 ### `Notifications.js`
 
 - Pure scheduling, no KNotification dependency:
   - `dueEvents(nowMs, previousMs, state, { enabled, atTime, preMinutes })` checks five prayers today + tomorrow's Fajr. `at` fires when `previousMs < target <= nowMs`; `pre` fires when `previousMs < target - preMinutes*60000 <= nowMs` and the prayer has not started yet. No events if disabled/invalid/`previousMs >= nowMs`.
   - `eventKey(event)`: `at:id:dateKey:at` or `pre:id:dateKey:preMinutes`.
-- `main.qml` creates `org.kde.notification` `Notification { componentName: "plasma_workspace"; eventId: "notification"; iconName: "preferences-system-time"; autoDelete: true }`, calls `sendEvent()`, dedupes via `firedNotifications` (reset when >40 keys), and uses `l10n.prayer(...)` + `notify.atTitle`/`notify.preTitle` templates. `lastTickMs` advances every second even when notifications are off, so enabling them never fires stale events. Notifications are not retroactive. `configGeneral.qml` has a "Send test notification" function.
+- `main.qml` creates `org.kde.notification` `Notification { componentName: "plasma_workspace"; eventId: "notification"; iconName: "preferences-system-time"; autoDelete: true }`, calls `sendEvent()`, dedupes via `firedNotifications` (reset when >40 keys), and uses `l10n.prayer(...)` + `notify.atTitle`/`notify.preTitle` templates. `lastTickMs` advances every second even when notifications are off, so enabling them never fires stale events. Notifications are not retroactive. `configReminders.qml` has a "Send test notification" button.
+- `athanFor(events, nowMs, options)` returns the file to play or "". `main.qml` plays it with `AthanPlayer.qml` (Qt Multimedia, in a Loader) and shows a persistent notification with a stop action; if it cannot play, a normal notification is sent.
+- `Duas.js`: `scheduleFor` picks random moments from a hash of the date, so a restart neither repeats nor skips; `due(now, previous, options)` is called on every tick.
 - Config keys: `notificationsEnabled` default false, `notifyAtPrayer` true, `notifyPreMinutes` 10.
 
 ### `CityPresets.js`
@@ -120,10 +122,10 @@ All modules are QML JS libraries: first line `.pragma library`; imports use **`.
 
 ### `ElementRegistry.js` / `LayoutModel.js` / `Presets.js`
 
-- **Element types (13):** `next.icon`, `next.name`, `next.time`, `countdown`, `progress`, `prayer.list`, `label`, `hijri.date`, `gregorian.date`, `location`, `custom.text`, `ornament`, `divider`.
-- Registry manifest: `{ type, component: "X.qml", labelKey, group: prayer|time|progress|meta|visual, defaultFit, props: [{key,labelKey,type:enum|bool|text,default,options?,visibleWhen?}] }`. API: `list()`, `groups()`, `get(type)`, `has(type)`, `componentFor(type)` (returns `"elements/<component>"`), `defaultProps(type)`, `propsFor(type)`, `fitOptions()`, `propConditionMet(condition, props)`, `isPropVisible(type, key, props)`, `wantsFillWidth()` (legacy).
+- **Element types (14):** `next.icon`, `next.name`, `next.time`, `countdown`, `progress`, `prayer.list`, `label`, `hijri.date`, `gregorian.date`, `location`, `custom.text`, `ornament`, `divider`, `dua`.
+- Registry manifest: `{ type, component: "X.qml", labelKey, group: prayer|time|progress|meta|visual, defaultFit, props: [{key,labelKey,type:enum|bool|text|size,default,options?,visibleWhen?}] }`. API: `list()`, `groups()`, `get(type)`, `has(type)`, `componentFor(type)` (returns `"elements/<component>"`), `defaultProps(type)`, `propsFor(type)`, `fitOptions()`, `propConditionMet(condition, props)`, `isPropVisible(type, key, props)`, `wantsFillWidth()` (legacy).
   - `visibleWhen`: `{key, equals}` or `{key, in:[...]}`. Current uses: countdown `prefix` only for `short|long|minutes`; progress `showPercent` and `size` only for `ring`. `configLayout.qml` filters Inspector props with `Registry.propConditionMet`.
-- Layout JSON (`version: 1`): `{ version: 1, surfaces: { panelHorizontal, panelVertical, full } }`; each surface `{sections:[{direction:"row"|"column"|"auto", align:"start"|"center"|"end"|"stretch", gap:"xs"|"s"|"m"|"l", items:[{type, props:{…}, fit:"keep"|"hideTight"}]}]}`.
+- Layout JSON (`version: 1`): `{ version: 1, surfaces: { panelHorizontal, panelVertical, full } }`; each surface `{sections:[{direction:"row"|"column"|"auto", align:"start"|"center"|"end"|"stretch", gap:"xs"|"s"|"m"|"l"|px, before?:px, items:[{type, props:{…}, fit:"keep"|"hideTight", style?:{before,after,shift,opacity,weight,color}}]}], spacing?:px, padding?:px}`. Sizes are names or px at 100% text size; defaults are not stored.
   - `LayoutModel`: `load(jsonString)` (invalid/empty → `defaults()`), `defaults()`, `serialize(doc)`, `normalizeDoc(raw)`, `clone()`, `applyPreset(doc, surface, name)`, `presetForSurface(doc, surface)` → preset name or `"custom"`, `makeItem(type)`. Missing/invalid surfaces fall back independently to the Next Prayer preset; malformed sections (no `items` array) are dropped; empty `sections: []` is preserved; known items get missing defaults merged; unknown item types are preserved untouched so a newer layout opened in an older build can round-trip.
   - Changing the schema: increment `VERSION` only if needed, add migration/normalization in `normalizeDoc`, and update tests; don't rename existing keys/types without a migration.
 - `Presets.js` builds fresh docs per call for `nextPrayer`, `minimal`, `allPrayers`, `hero` × all three surfaces. Default full layout: `next.name(xl) … next.time(l)`, long countdown, `progress(arc)`, `prayer.list(iconNameTime)`, Hijri … Gregorian. In a stretched row, text elements are placed start/center/end and share a baseline (`SectionView.placementFor`, `Registry.isText`).
@@ -131,8 +133,8 @@ All modules are QML JS libraries: first line `.pragma library`; imports use **`.
 
 ### `ThemePresets.js` / `ThemeTokens.qml`
 
-- Six offered presets, two light (`sahar`, `fajr`) and four dark (`layl`, `ufuq`, `khatt`, `zellij`); `nur` is `retired`: `get()` still resolves it for saved settings, `list()` omits it. The last three set `scene`, exposed as `tokens.scene` unless `themeLayout` is false or the background mode is not `theme`. `ALIASES` maps replaced ids (`rawshan` → `ufuq`); `glaze(id)` gives Zellij colors. Presets have `id, name, nameAr, card, gradientTop, gradientBottom, text, muted, accent, onAccent, track, ornamentColor`. Text/muted/accent vs card and onAccent vs accent are contrast-tested ≥4.5:1 — re-check when changing colors.
-- `ThemeTokens` properties: `appearance`, `bundledFamily`, `bundledDisplayFamily`, `language`, `colorSource` (`system|custom`), `custom`, `preset`, `backgroundMode`, `backgroundImage`, `backgroundDim`, `scale` (0.8–1.35), `installedFamilies`, `requestedFont`, `customFontAvailable`, `fontFamily`, `displayFamily`, `textScale`, `scene`, colors (`textColor`, `mutedColor`, `accentColor`, `onAccentColor`, `trackColor`, `curveColor`, `highlightFill`, `borderColor`, `ornamentColor`, `cardColor`, `gradientTopColor`, `gradientBottomColor`, `scrimColor`), pixel sizes (`pxXS…pxXXL`), gaps (`gapXS…gapXL`), `cardRadius`, `cardPadding`, and helpers `fontPx(size)`, `iconPx(size)`, `gap(name)`, `colorFor(emphasis)`.
+- Six offered presets, two light (`sahar`, `fajr`) and four dark (`layl`, `ufuq`, `khatt`, `zellij`); `nur` is `retired`: `get()` still resolves it for saved settings, `list()` omits it. All six set `scene`, exposed as `tokens.scene` unless `themeLayout` is false or the background mode is not `theme`. `ALIASES` maps replaced ids (`rawshan` → `ufuq`); `glaze(id)` gives Zellij colors, `dawn(id)` Fajr's. Presets have `id, name, nameAr, card, gradientTop, gradientBottom, text, muted, accent, onAccent, track, ornamentColor`. Text/muted/accent vs card and onAccent vs accent are contrast-tested ≥4.5:1 — re-check when changing colors.
+- `ThemeTokens` properties: `appearance`, `bundledFamily`, `bundledDisplayFamily`, `language`, `colorSource` (`system|custom`), `custom`, `preset`, `backgroundMode`, `backgroundImage`, `backgroundDim`, `scale` (0.8–1.35), `installedFamilies`, `requestedFont`, `customFontAvailable`, `fontFamily`, `displayFamily`, `textScale`, `scene`, colors (`textColor`, `mutedColor`, `accentColor`, `accentInk`, `trackColor`, `curveColor`, `highlightFill`, `borderColor`, `ornamentColor`, `cardColor`, `gradientTopColor`, `gradientBottomColor`, `scrimColor`), pixel sizes (`pxXS…pxXXL`), gaps (`gapXS…gapXL`), `cardRadius`, `cardPadding`, and helpers `fontPx(size)`, `iconPx(size)`, `gap(name)`, `colorFor(emphasis)`.
 - Font resolution: a non-empty installed `appearance.fontFamily` is used for all text. Otherwise `fontFamily` is Noto Naskh Arabic for `ar` (enlarged by `textScale` 1.14) and Vazirmatn for `en`; `isDisplaySize()` limits Reem Kufi to the prayer name at `l` and larger, sized by `displayPx()`.
 - `app.svg` badge, theme foreground/background, and `backgroundMode` handling live in `FullRepresentation` (`drawBackground = preview || tokens.custom`; system mode is transparent and relies on Plasma/Union's background; custom mode draws its own card and sets `Plasmoid.backgroundHints: NoBackground`). Background modes: `theme` (gradient), `plain` (solid card), `image` (local path/URL with scrim, `backgroundDim`). Paths without a scheme are turned into `file://` if absolute. Panel compact never draws a card.
 - System mode uses `Kirigami.Theme`/`Kirigami.Units` and mirrors RTL via widget language, not desktop language. Never import Union or hard-code Breeze colors.
@@ -143,6 +145,7 @@ All modules are QML JS libraries: first line `.pragma library`; imports use **`.
 
 ## 4. QML conventions and gotchas
 
+- **Never start a property name with `on` + a capital** (`onAccentColor`): QML takes the binding for a signal handler and the value is never set.
 - **Reserved property names:** never name a QML Item property `state` (built-in state machine) or `scale` (Item transform). Use `prayerState` and e.g. `uiScale`. Earlier code was renamed for this reason.
 - **QML JS imports:** `.pragma library` files use `.import "X.js" as X`; QML files use `import "code/X.js" as X` (JS resource import) and normal QML module imports without versions.
 - **Config imports:** pages in `contents/ui/config/` import shared UI components with `import ".." as Ui` and use `Ui.FontBundle`, `Ui.ThemeTokens`, `Ui.FullRepresentation`, `Ui.SurfaceView`. Do **not** write `import "../FullRepresentation.qml"` (directory imports only).
@@ -172,33 +175,34 @@ All modules are QML JS libraries: first line `.pragma library`; imports use **`.
 
 ## 6. Settings pages (KCM)
 
-`config.qml` defines General / Layout / Appearance with sources relative to `contents/ui`: `"config/configGeneral.qml"`, etc. Each page root is `KCM.SimpleKCM` (ScrollablePage; it adopts direct-child `Kirigami.OverlaySheet`s). KConfig injects/collects declared `cfg_*` properties; changes apply only on Apply, Cancel discards. Pages use plain `QtQuick.Controls` (aliased `QQC2`) and `Kirigami`, not Plasma components. No `i18n()` in pages.
+`config.qml` defines General, Layout, Appearance, and Athan and reminders, with sources relative to `contents/ui`. The settings window injects all `cfg_*` values as initial properties, enables Apply when one differs from the stored value, and on Apply calls the page's `saveConfig()` (if any) before writing them. A page is about 666×520 px by default. Every page wraps its texts in `tr()` and mirrors itself from `SettingsLanguage.isRtl`.
+
+Inside an instance of a part (`NumberField { language: texts }`) the name on the right must not equal the property's name, or it binds to itself.
 
 ### General (`configGeneral.qml`)
 
-- `cfg_*`: core keys plus `notificationsEnabled`, `notifyAtPrayer`, `notifyPreMinutes`. Preview-only none.
-- **Layout of page:** Language → Location (City combo + helper; Advanced toggle for custom label/coords + Use Makkah) → Calculation (method, madhab) → Display (24h, digits, Hijri offset) → Prayer adjustments (collapsed CheckBox; summary; GridLayout of six spinboxes) → Notifications (master CheckBox; details and test button visible only when enabled). Keep sections collapsible/short; this was a deliberate UX overhaul from a long form.
+- Languages → Location → Calculation → Display → Prayer adjustments (collapsed).
 - City model is built from `CityPresets.all()` with a final `{id:"custom"}` entry. `cityIndex` finds a matching preset or returns custom; `applyCity(index)` writes lat/lon and clears `locationName` (automatic city name); Custom opens Advanced; `applyCoordinates(lat, lon)` sets coords and calls `syncCityCombo()` (needed because user selection breaks the `currentIndex` binding). `cityCombo.currentIndex: page.cityIndex` is bound initially; editing coordinates/Use Makkah calls `syncCityCombo`. The label field is optional; when empty the widget uses localized matched city or "My location".
-- `adjustmentSummary` lists non-zero adjustments; `signed()` formats +/−. `sendTestNotification()` builds a localized `Notification` via `testNotificationComponent` and calls `sendEvent()`.
-- Covered by `tests/qml/tst_general_page.qml` (city lookup/selection, custom coords, summary).
+- `adjustmentSummary` lists non-zero adjustments. Covered by `tst_general_page.qml`.
 
 ### Layout (`configLayout.qml`)
 
-- Properties: `cfg_layoutJson` + read-only preview context (`cfg_languageMode`, `cfg_use24Hour`, `cfg_digitStyle`, font/theme/background keys) supplied by KCM. Local state: `draftLayout`, `currentSurface` (`panelHorizontal` default), `previewLanguageMode` (`auto|ar|en`), `previewWidth` (default 320/84/360), `activeSection`, `pendingSection`, `selectedSection`, `selectedIndex`, `internalChange`. `pendingSection` is the target of the Add-element sheet.
-- Draft sync: `mutateDraft(fn)` clones `draftLayout` JSON, runs `fn(doc)`, reassigns `draftLayout`, `commitDraft()` writes `cfg_layoutJson` under `internalChange` guard and calls `reconcileSelection()`. External `cfg_layoutJson` changes (KCM reset/external) reload `draftLayout` if it differs from serialized draft. `clearSelection()` also closes `inspectorSheet`; `selectItem(i,j)` sets selection and opens the inspector sheet.
-- `inspectorProps` is built from the selected element's manifest, filtering out props whose `visibleWhen` fails for current props. The Inspector sheet content is created from `inspectorProps`; controls are enum → ComboBox (`optionsModel(prop)` localizes labels), bool → CheckBox, text → TextField (commits on `editingFinished`). Sheet includes Fit combo and, when >1 section, a Section combo calling `moveItemToSection(from, itemIndex, to)` (appends to target, updates selection).
-- **Page structure (v0.5.0):** surface buttons → preview controls (preview language, width slider) → live `FullRepresentation` preview or panel frame with `SurfaceView` → **Start from a preset** gallery (four `QQC2.Button`s from `Presets.list()`, checked via `currentPresetName`, tooltip `presetHint`, "Customised" badge + "Reset to Next Prayer" button when custom; clicking a preset calls `applyPreset`) → **Structure** header (`Add section`) → section cards → OverlaySheets (add element, inspector). The old persistent palette and top preset ComboBox were removed in v0.5.0; do not re-add them without a UX reason.
-- Section card: `DropArea` highlights on drag (`dropArea.containsDrag`), sets `activeSection` on enter, calls `handleDrop(sectionIndex, drop.text)`. Chips: drag mime `"text/plain"` = `"move:<fromSection>:<fromIndex>"`; `handleDrop` still accepts `"add:<type>"` for compatibility/tests (UI no longer emits it). Chip arrows call `moveItem(from,index,delta)`; × calls `removeItem`; click calls `selectItem`. Per-section **Add element** calls `openAddSheet(index)` → `addElementSheet` OverlaySheet lists elements by `Registry.groups()`/`elementsForGroup`, buttons call `addElementToSection(type, pendingSection)` then close. Add element target is per-section; `activeSection` is kept for compatibility/functions but no longer shown in the UI.
-- Section controls: direction/align/gap Flow combos call `setSectionProp`; up/down/delete call `moveSection` (delta −1/+1), `deleteSection`. Empty `sections` is allowed; `Add section` pushes `{direction:"row",align:"center",gap:"s",items:[]}`. `page.currentSections.length === 0` shows an empty message.
-- Functions used by tests and UI: `indexForValue`, `loadDraft`, `commitDraft`, `reconcileSelection`, `clearSelection`, `selectItem`, `setSurface`, `mutateDraft`, `applyPreset`, `addSection`, `moveSection`, `deleteSection`, `setSectionProp`, `elementsForGroup`, `elementLabel`, `optionsModel`, `addElementToSection`, `addElement`, `handleDrop`, `removeItem`, `moveItem`, `moveItemToSection`, `setItemProp`, `setItemFit`, `presetTitle`, `presetHint`, `resetPreset`, `openAddSheet`, `sectionChoices`.
-- `tests/qml/tst_layout_page.qml` covers add/move/drop/preset/surface switching/Inspector mutations/remove/keyboard move/preview language/corrupt JSON/move-via-inspector. OverlaySheets are opened in offscreen tests and produce benign binding-loop warnings.
-- Previews use `PreviewState.make()`, `page.l10n` (preview language), `previewTokens` (`Ui.ThemeTokens` with previewAppearance and preview language). Changing `previewLanguageMode` must never mutate `cfg_layoutJson`.
+- `KCM.AbstractKCM`, so the page itself does not scroll: header (surface, undo, saved state), pinned preview, `BlockCanvas`, and the side panel (Selected / Add / Layouts). They sit side by side or stacked depending on the space.
+- One way to change anything: `edit(change, key)` runs `change(surface, doc)` on a copy, records undo (`key` groups the ticks of one slider) and writes `cfg_layoutJson`. Placement logic is in `code/LayoutEdit.js`.
+- `BlockCanvas`: a drag is `{type}` or `{type,row,index}`; `targetAt()` gives `{row,index}` or `{row,newRow}`. It uses MouseAreas, not `Drag`/`DropArea`. Repeaters use counts as models, so an edit never rebuilds what the pointer holds.
+- `inspectorProps` only changes when the set of controls changes (`inspectorSignature`), so a slider survives its own edits.
+- `savedJson` is what the widget uses; `changed` compares it with the draft. Undoing everything restores the stored text, so Apply turns off again.
+- The preview takes `editor: previewEditor`, which makes its elements clickable. It always shows the user's layout; a message explains when a theme's own popup is in use.
+- `tst_layout_page.qml` drags with real mouse events, left to right and right to left.
 
 ### Appearance (`configAppearance.qml`)
 
-- `cfg_fontFamily`, `cfg_fontScale`, `cfg_colorSource` (`system|custom`), `cfg_customTheme`, `cfg_backgroundMode` (`theme|plain|image`), `cfg_backgroundImage`, `cfg_backgroundDim`; preview context keys `cfg_languageMode`, `cfg_use24Hour`, `cfg_digitStyle`.
-- Top live preview uses the default full Next Prayer layout with `preview: true`, `previewTokens` (draft appearance), `previewL10n`. Font model: bundled option + `Qt.fontFamilies()` sorted, cached at page creation (`refreshFonts()` on completed) — reopen page after installing fonts. `chosenFontMissing` warning if a non-empty custom family is not installed. Dynamic hint text explains the bundled pair or the custom override. Theme cards from `ThemePresets.list()`; clicking sets `colorSource = "custom"` + theme id. Background image uses `QtQuick.Dialogs.FileDialog` and selectedFile URL; the image field accepts a path or URL.
-- `FontBundle` and `ThemeTokens` are instantiated as `Ui.FontBundle`/`Ui.ThemeTokens` inside the page.
+- Pinned preview of the user's own popup layout, or the theme's design. `saved` holds the applied values; theme cards say "In use" or "Selected".
+- `ThemeSwatch.qml` draws the cards from the real scene artwork.
+
+### Athan and reminders (`configReminders.qml`)
+
+- Athan, dua reminders, prayer notifications. Details appear when a feature is on. "Listen" loads `AthanPlayer.qml`; its errors are shown on the page.
 
 ## 7. Config schema (`contents/config/main.xml`)
 
@@ -206,7 +210,8 @@ All keys are serialized into `~/.config/plasma-org.kde.plasma.desktop-appletsrc`
 
 | Group | Keys (default) |
 |---|---|
-| General | `languageMode` `"system"` (`system|ar|en`), `locationName` `""`, `latitude` `21.4225`, `longitude` `39.8262`, `method` `"UmmAlQura"`, `madhab` `"shafi"` (`shafi|hanafi`), `use24Hour` `false`, `digitStyle` `"auto"` (`auto|arabic|western`), `hijriOffset` `0` (−2…2), `adjFajr/adjSunrise/adjDhuhr/adjAsr/adjMaghrib/adjIsha` `0` (−30…30 in UI, engine accepts any int), `notificationsEnabled` `false`, `notifyAtPrayer` `true`, `notifyPreMinutes` `10` (0–60) |
+| General | `languageMode` `"system"` (`system|ar|en`), `locationName` `""`, `latitude` `21.4225`, `longitude` `39.8262`, `method` `"UmmAlQura"`, `madhab` `"shafi"` (`shafi|hanafi`), `use24Hour` `false`, `digitStyle` `"auto"` (`auto|arabic|western`), `hijriOffset` `0` (−2…2), `adjFajr/adjSunrise/adjDhuhr/adjAsr/adjMaghrib/adjIsha` `0` (−30…30 in UI, engine accepts any int), `notificationsEnabled` `false`, `notifyAtPrayer` `true`, `notifyPreMinutes` `10` (0–60), `settingsLanguage` `"widget"` (`widget|ar|en`) |
+| Athan, duas | `athanEnabled` `false`, `athanFile` `""`, `athanFajrFile` `""` (empty = same file), `athanVolume` `0.8`, `athanPrayers` `"fajr,dhuhr,asr,maghrib,isha"`, `athanDua` `true`, `duaEnabled` `false`, `duaPerDay` `3`, `duaFrom` `8`, `duaTo` `22` |
 | Appearance | `fontFamily` `""` (empty = bundled fonts; non-empty installed family overrides all), `fontScale` `1.0`, `colorSource` `"system"`, `customTheme` `"sahar"`, `themeLayout` `true`, `backgroundMode` `"theme"`, `backgroundImage` `""`, `backgroundDim` `0.45` |
 | Layout | `layoutJson` `""` (empty/invalid → default Next Prayer layout) |
 
@@ -218,9 +223,9 @@ Run everything from the repo root.
 
 | Command | Coverage |
 |---|---|
-| `node --test tests/*.test.mjs` (38 tests) | `hijri.test.mjs`: known dates, offset, range, invalid input. `l10n.test.mjs`: language resolution, time/digits, names/Jumu'ah/tomorrow, Arabic and English countdown grammar, status, date formatting, percent. `prayer-engine.test.mjs`: methods, exact Makkah 2026-12-23 times, boundaries, Jumu'ah, madhab/adjustments/Hijri offset, DST/date-line/polar, invalid configs. `notifications.test.mjs`: due events, thresholds, long jumps, before-midnight Fajr pre-reminder, localized text. `citypresets.test.mjs`: data validity, matching, localization. `layout.test.mjs`: registry manifests/translations/component files, presets, LayoutModel normalization/corruption/unknown preservation, conditional props, icon/licence/metadata assets, theme contrast. |
+| `node --test tests/*.test.mjs` (53 tests) | `hijri.test.mjs`: known dates, offset, range, invalid input. `l10n.test.mjs`: language resolution, time/digits, names/Jumu'ah/tomorrow, Arabic and English countdown grammar, status, date formatting, percent. `prayer-engine.test.mjs`: methods, exact Makkah 2026-12-23 times, boundaries, Jumu'ah, madhab/adjustments/Hijri offset, DST/date-line/polar, invalid configs. `notifications.test.mjs`: due events, thresholds, long jumps, before-midnight Fajr pre-reminder, localized text. `citypresets.test.mjs`: data validity, matching, localization. `layout.test.mjs`: registry manifests/translations/component files, presets, LayoutModel normalization/corruption/unknown preservation, conditional props, icon/licence/metadata assets, theme contrast. `editor.test.mjs`: block moves, undo, exact values, dua schedule, athan rules, settings translations. |
 | `QT_QPA_PLATFORM=offscreen /usr/lib64/qt6/bin/qmltestrunner -input tests/qml/tst_engine.qml` (4) | Adhan wrapper + engine + L10n + LayoutModel inside Qt's V4 QML JS engine. |
-| `... -input tests/qml/tst_layout_page.qml` (10) | Customizer logic (add/drop/move/preset/inspector/remove/surface switching/preview language/external reload/move-via-inspector). |
+| `... -input tests/qml/tst_layout_page.qml` (14) | The layout editor, with real mouse drags. |
 | `... -input tests/qml/tst_notification.qml` (4) | `org.kde.notification` type available/configured (does not call `sendEvent()`), event keys. |
 | `... -input tests/qml/tst_general_page.qml` (3) | General page city selection, custom coordinates, custom entry, adjustment summary. |
 
@@ -240,13 +245,13 @@ When adding an element: add `elements/X.qml`, register manifest in `ElementRegis
 1. Create `package/contents/ui/elements/Name.qml` with root properties `element`, `prayerState`, `tokens`, `l10n`; read `element.props` with defaults. Use `tokens.fontPx/fontFamily/colorFor/gap/iconPx`, respect `l10n.isRtl`, use `elide`/lineHeight for text. `prayer.list` is the only component receiving `surface`/`availableWidth` (ElementHost binding).
 2. Add a manifest entry in `ElementRegistry.js` (`component: "Name.qml"`, `group`, `labelKey`, `defaultFit`, `props` with defaults and optional `visibleWhen`). `componentFor` adds the `elements/` prefix.
 3. Add `"el.*"` label and all prop/option labels to **both** `L10nEn.js` and `L10nAr.js`.
-4. Add to `Presets.js` only if it belongs in a default preset; otherwise it appears automatically in every section's Add-element sheet and the Inspector. Update `layout.test.mjs` expectations if it asserts counts (it asserts 13 elements — update when adding).
+4. Add to `Presets.js` only if it belongs in a default preset; otherwise it appears automatically in the Add tab and the side panel. Update `layout.test.mjs` expectations if it asserts counts (it asserts 14 elements — update when adding).
 5. Test with `GalleryHarness` or `VisualHarness`, `node --test`, QML tests, reinstall.
 
 **Add a language**
 1. Copy `L10nEn.js` → `L10nXx.js`, translate `strings` (including notification/status/settings labels used by the widget) and implement `formatHM`.
 2. Import/register in `L10n.js` (`CATALOGS`), add tests in `l10n.test.mjs`; update `configGeneral.qml`'s `languageModel` if the switcher should offer it (currently system/ar/en).
-3. Verify RTL/LTR, numerals, prayer names, date names, countdown grammar, font coverage (both bundled fonts cover Arabic + Latin). Settings chrome remains English until localized separately.
+3. Verify RTL/LTR, numerals, prayer names, date names, countdown grammar, font coverage (both bundled fonts cover Arabic + Latin). Settings texts need a dictionary in `SettingsText.js` too.
 
 **Add or change a theme preset**
 Add an object to `ThemePresets.js` (`id`, `name`, `nameAr`, all color keys) and ensure `ThemeTokens` uses it. Keep contrast injections ≥ 4.5:1; add to tests if changed. Background behavior is in `FullRepresentation.qml` (theme gradient, plain, image). Presets are offered via `ThemePresets.list()` in Appearance.
@@ -267,16 +272,16 @@ Bump `KPlugin.Version` in `package/metadata.json`, update README version/what-wo
 - **v0.6:** Reem Kufi + Vazirmatn replace IBM Plex and automatic Thmanyah; sun path progress variant (`SunArc.qml`, `SunCurve.js`); original solid glyphs replace Islamicons; new preset layouts; badge and watermark removed; Arabic short countdown uses whole words under an hour; list times omit AM/PM; popup minimum height follows its content.
 - **v0.7:** Noto Naskh Arabic for Arabic text; Rawshan dark theme (lit lattice backdrop, star markers, moon phase); Nūr retired from the picker.
 - **v0.8:** Ufuq, Khatt and Zellij themes with their own popups replace Rawshan; prayers can be previewed by pointing; two-line naskh strips fit thin panels.
+- **v0.9:** Sahar, Fajr and Layl redrawn as scenes; block editor with side panel, exact values, undo and saved state; bilingual settings; user-chosen athan recording; dua block and reminders. Native QML was kept over a web view: QtWebEngine is a very large dependency and could not show the real renderer.
 - The long-standing UX goals from the review: core glance (next prayer/time/countdown) stays obvious; preview uses the real renderer; settings avoid long forms; offline and private; Arabic typography (Reem Kufi and Vazirmatn) and RTL are first-class; no hard-coded Breeze colors; no Union imports.
 
 ## 11. Open work / next slices
 
 From `docs/reviews/2026-12-23-ui-ux-review.md` (verify each before starting; none of these are implemented unless the code shows it):
 
-1. **Localize settings chrome** (Ar/En through `L10n`, including config page headings/labels/helper text; keep standalone testability or adapt tests). This is the main remaining settings item; don't reintroduce mixed-language controls.
 2. **Robustness/typography:** full text elision/wrapping for long location/name/custom text, hero crossfade on prayer change (150–180 ms, respecting reduced motion), verify light/high-contrast/Breeze-Union themes and the real in-panel compact rendering (not yet visually verified).
 3. **Optional convenience:** geolocation via GeoClue/Qt Positioning as an opt-in complement to city presets; manual/city remains primary.
-4. **Power features brainstormed but not built:** Iqamah mode (per-prayer iqamah offsets), Ramadan mode (imsak/iftar, Umm al-Qura +30 Isha), monthly timetable, Qibla compass + midnight/last third elements, adhan audio (user-supplied file), theme pack export/import, prayer-aware tint, conditional element visibility in layouts (Friday/Ramadan/countdown), more languages, quick actions. Islamicons already has `qibla-compass`, `midnight`, `last-third-of-the-night`, `suhur`, `iftar`, `ramadan`, `mosque`.
+4. **Power features brainstormed but not built:** Iqamah mode (per-prayer iqamah offsets), Ramadan mode (imsak/iftar, Umm al-Qura +30 Isha), monthly timetable, Qibla compass + midnight/last third elements, theme pack export/import, prayer-aware tint, conditional element visibility in layouts (Friday/Ramadan/countdown), more languages, quick actions. Islamicons already has `qibla-compass`, `midnight`, `last-third-of-the-night`, `suhur`, `iftar`, `ramadan`, `mosque`.
 5. Existing unrelated widget `com.github.mazen.salatprayertime` is installed in the user's panel; leave it alone unless explicitly asked.
 
 When a new feature or design decision lands, update `README.md` (user-facing behavior) and this file's relevant section; append dated decisions to the review/spec docs only when they stay useful. Keep `AGENTS.md` short and pointer-oriented.

@@ -14,7 +14,8 @@ Text {
         : ""
     font.family: tokens ? tokens.fontFamily : ""
     font.pixelSize: tokens ? tokens.fontPx(props.size || "xs") : 12
-    color: tokens ? tokens.colorFor(props.emphasis || "muted") : "gray"
+    font.weight: tokens ? tokens.weightOf(element, Font.Normal) : Font.Normal
+    color: tokens ? tokens.inkOf(element, props.emphasis || "muted") : "gray"
     horizontalAlignment: Text.AlignLeft // mirrored for RTL by the surface
     textFormat: Text.PlainText
     wrapMode: Text.NoWrap

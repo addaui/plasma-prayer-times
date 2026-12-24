@@ -3,21 +3,26 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
+import org.kde.kquickcontrols as KQuickControls
 import ".." as Ui
 import "../code/LayoutModel.js" as LayoutModel
+import "../code/LayoutEdit.js" as LayoutEdit
 import "../code/ElementRegistry.js" as Registry
 import "../code/Presets.js" as Presets
 import "../code/L10n.js" as L10n
 import "../code/PreviewState.js" as PreviewState
 import "../code/ThemePresets.js" as ThemePresets
 
-KCM.SimpleKCM {
+// The layout editor. The preview never scrolls; blocks are arranged next to it,
+// and the side panel holds what is selected, new blocks, and ready layouts.
+KCM.AbstractKCM {
     id: page
 
     property string cfg_layoutJson: ""
 
-    // Context for the live preview (supplied by the config dialog where available).
+    // Context for the preview, supplied by the settings window.
     property string cfg_languageMode: "system"
+    property string cfg_settingsLanguage: "widget"
     property bool cfg_use24Hour: false
     property string cfg_digitStyle: "auto"
     property string cfg_fontFamily: ""
@@ -29,195 +34,312 @@ KCM.SimpleKCM {
     property string cfg_backgroundImage: ""
     property real cfg_backgroundDim: 0.45
 
-    property var draftLayout: LayoutModel.defaults()
-    property string currentSurface: "panelHorizontal"
-    property string previewLanguageMode: "auto"
-    property real previewWidth: 320
-    property int activeSection: 0
-    property int pendingSection: -1
-    property int selectedSection: -1
-    property int selectedIndex: -1
-    property bool internalChange: false
+    framedView: false
 
-    // The theme that replaces the popup layout with its own design, if any.
+    property var draftLayout: LayoutModel.defaults()
+    property string savedJson: "" // what the widget uses, as stored
+    property string currentSurface: "panelHorizontal"
+    property int selectedSection: -1
+    property int selectedIndex: -1 // -1 with a section means the row itself
+    property bool internalChange: false
+    property bool otherLanguage: false
+    property var previewSizes: ({ panelHorizontal: 44, panelVertical: 84, full: 360 })
+    readonly property real previewSize: previewSizes[currentSurface]
+    readonly property var history: new LayoutEdit.History(80)
+    property int historyRevision: 0
+    readonly property bool canUndo: historyRevision >= 0 && history.past.length > 0
+    readonly property bool canRedo: historyRevision >= 0 && history.future.length > 0
+
+    readonly property string savedNormal: LayoutModel.serialize(LayoutModel.load(savedJson))
+    readonly property bool changed: LayoutModel.serialize(draftLayout) !== savedNormal || cfg_themeLayout !== savedThemeLayout
+    property bool savedThemeLayout: true
+
     readonly property var sceneTheme: {
         var theme = ThemePresets.get(cfg_customTheme);
         return cfg_colorSource === "custom" && cfg_backgroundMode === "theme" && cfg_themeLayout && theme.scene ? theme : null;
     }
     readonly property var previewState: PreviewState.make()
-    readonly property var uiLanguages: {
-        var loc = Qt.locale();
-        if (loc && loc.uiLanguages && loc.uiLanguages.length > 0) {
-            return loc.uiLanguages;
-        }
-        return [loc && loc.name ? loc.name : "en"];
-    }
-    readonly property string widgetLanguageResolved: L10n.resolveLanguage(cfg_languageMode, uiLanguages)
-    readonly property string previewLanguage: previewLanguageMode === "auto" ? widgetLanguageResolved : previewLanguageMode
+    readonly property string widgetLanguage: L10n.resolveLanguage(cfg_languageMode, texts.uiLanguages)
+    readonly property string previewLanguage: !otherLanguage ? widgetLanguage : widgetLanguage === "ar" ? "en" : "ar"
     readonly property var l10n: L10n.make(previewLanguage, cfg_digitStyle, cfg_use24Hour)
+    readonly property var names: L10n.make(texts.lang, "auto", false) // names of blocks and options
 
-    readonly property var previewAppearance: ({
-        fontFamily: cfg_fontFamily,
-        fontScale: cfg_fontScale,
-        colorSource: cfg_colorSource,
-        customTheme: cfg_customTheme,
-        themeLayout: false, // this page edits the layout, so always show it
-        backgroundMode: cfg_backgroundMode,
-        backgroundImage: cfg_backgroundImage,
-        backgroundDim: cfg_backgroundDim
-    })
-
-    readonly property var currentLayout: draftLayout && draftLayout.surfaces ? draftLayout.surfaces[currentSurface] : ({ "sections": [] })
-    readonly property var currentSections: currentLayout && currentLayout.sections ? currentLayout.sections : []
-    readonly property var selectedElement: {
-        if (selectedSection < 0 || selectedIndex < 0 || !currentSections[selectedSection]) {
-            return null;
+    readonly property var currentLayout: draftLayout.surfaces[currentSurface]
+    readonly property var currentSections: currentLayout.sections
+    readonly property var selectedRow: currentSections[selectedSection] || null
+    readonly property var selectedElement: selectedRow && selectedRow.items[selectedIndex] ? selectedRow.items[selectedIndex] : null
+    // Compared as text, so that changing a value does not rebuild the controls.
+    readonly property string inspectorSignature: {
+        if (!selectedElement) {
+            return "[]";
         }
-        var items = currentSections[selectedSection].items;
-        return items && items[selectedIndex] !== undefined ? items[selectedIndex] : null;
-    }
-    readonly property var selectedManifest: selectedElement ? Registry.get(selectedElement.type) : null
-    readonly property var inspectorProps: {
-        var element = selectedElement;
-        if (!element) {
-            return [];
-        }
-        var manifest = Registry.get(element.type);
-        if (!manifest) {
-            return [];
-        }
-        var out = [];
-        for (var i = 0; i < manifest.props.length; i++) {
-            var p = manifest.props[i];
-            if (!Registry.propConditionMet(p.visibleWhen, element.props)) {
-                continue;
+        var keys = [];
+        Registry.propsFor(selectedElement.type).forEach(function (p) {
+            if (Registry.propConditionMet(p.visibleWhen, page.selectedElement.props)) {
+                keys.push(p.key);
             }
-            out.push({ key: p.key, labelKey: p.labelKey, type: p.type, options: p.options, default: p.default });
-        }
-        return out;
+        });
+        return JSON.stringify([selectedElement.type, keys]);
     }
-
-    readonly property var surfaceModel: [
-        { id: "panelHorizontal", label: "Horizontal panel" },
-        { id: "panelVertical", label: "Vertical panel" },
-        { id: "full", label: "Popup & desktop" }
-    ]
-    readonly property var presetIds: ["custom"].concat(Presets.list())
-    readonly property var presetLabels: ["Custom", "Next Prayer", "Minimal", "All Prayers", "Hero"]
-    readonly property int presetIndex: {
-        var name = LayoutModel.presetForSurface(draftLayout, currentSurface);
-        var idx = presetIds.indexOf(name);
-        return idx >= 0 ? idx : 0;
+    readonly property var inspectorProps: {
+        var parsed = JSON.parse(inspectorSignature);
+        return parsed.length === 0 ? [] : Registry.propsFor(parsed[0]).filter(function (p) { return parsed[1].indexOf(p.key) >= 0; });
     }
     readonly property string currentPresetName: LayoutModel.presetForSurface(draftLayout, currentSurface)
-    readonly property var sectionChoices: {
-        var out = [];
-        for (var i = 0; i < page.currentSections.length; i++) {
-            out.push("Section " + (i + 1));
-        }
-        return out;
+    readonly property string savedPresetName: LayoutModel.presetForSurface(LayoutModel.load(savedJson), currentSurface)
+
+    readonly property var surfaces: [
+        { id: "panelHorizontal", label: tr("Taskbar") },
+        { id: "panelVertical", label: tr("Side panel") },
+        { id: "full", label: tr("Popup") }
+    ]
+    readonly property var presetTexts: ({
+        nextPrayer: [tr("Next prayer"), tr("Name, time, countdown and list")],
+        minimal: [tr("Minimal"), tr("Only the essentials")],
+        allPrayers: [tr("All prayers"), tr("The full timetable")],
+        hero: [tr("Large name"), tr("The name leads, everything else is quiet")]
+    })
+    readonly property var namedGaps: ({ xs: 2, s: 4, m: 8, l: 12 })
+
+    function tr(text, values) {
+        return texts.tr(text, values);
     }
-    readonly property int minPreviewWidth: currentSurface === "panelVertical" ? 60 : 220
-    readonly property int maxPreviewWidth: currentSurface === "panelVertical" ? 160 : 560
-
-    readonly property var directionModel: [
-        { value: "row", text: l10n.t("opt.row") },
-        { value: "column", text: l10n.t("opt.column") },
-        { value: "auto", text: l10n.t("opt.auto") }
-    ]
-    readonly property var alignModel: [
-        { value: "start", text: l10n.t("opt.start") },
-        { value: "center", text: l10n.t("opt.center") },
-        { value: "end", text: l10n.t("opt.end") },
-        { value: "stretch", text: l10n.t("opt.stretch") }
-    ]
-    readonly property var gapModel: [
-        { value: "xs", text: "XS" },
-        { value: "s", text: "S" },
-        { value: "m", text: "M" },
-        { value: "l", text: "L" }
-    ]
-    readonly property var fitModel: [
-        { value: "keep", text: l10n.t("opt.keep") },
-        { value: "hideTight", text: l10n.t("opt.hideTight") }
-    ]
-    readonly property var previewLanguageModel: [
-        { value: "auto", text: "Widget language" },
-        { value: "ar", text: "العربية" },
-        { value: "en", text: "English" }
-    ]
-
-    Ui.FontBundle {
-        id: bundledFonts
+    SettingsLanguage {
+        id: texts
+        settingsMode: page.cfg_settingsLanguage
+        widgetMode: page.cfg_languageMode
     }
-
+    Ui.FontBundle { id: bundledFonts }
     Ui.ThemeTokens {
         id: previewTokens
-        appearance: page.previewAppearance
+        appearance: ({
+            fontFamily: page.cfg_fontFamily,
+            fontScale: page.cfg_fontScale,
+            colorSource: page.cfg_colorSource,
+            customTheme: page.cfg_customTheme,
+            themeLayout: false, // this page edits the layout, so always show it
+            backgroundMode: page.cfg_backgroundMode,
+            backgroundImage: page.cfg_backgroundImage,
+            backgroundDim: page.cfg_backgroundDim
+        })
         bundledFamily: bundledFonts.family
         bundledArabicFamily: bundledFonts.arabicFamily
         bundledDisplayFamily: bundledFonts.displayFamily
         language: page.previewLanguage
     }
+    // Lets the preview select what is clicked in it.
+    QtObject {
+        id: previewEditor
+        readonly property int selectedSection: page.selectedSection
+        readonly property int selectedIndex: page.selectedIndex
+        function pick(row, index) {
+            page.selectItem(row, index);
+        }
+    }
 
-    Component.onCompleted: page.loadDraft()
-
+    Component.onCompleted: {
+        savedJson = cfg_layoutJson;
+        savedThemeLayout = cfg_themeLayout;
+        loadDraft();
+    }
     onCfg_layoutJsonChanged: {
-        if (!internalChange && cfg_layoutJson !== JSON.stringify(draftLayout)) {
+        if (!internalChange) {
             loadDraft();
         }
     }
+    // The settings window calls this when Apply or OK is pressed.
+    function saveConfig() {
+        savedJson = cfg_layoutJson;
+        savedThemeLayout = cfg_themeLayout;
+    }
 
-    function presetTitle(name) {
-        switch (name) {
-        case "nextPrayer": return "Next Prayer";
-        case "minimal": return "Minimal";
-        case "allPrayers": return "All Prayers";
-        case "hero": return "Hero";
-        default: return name;
+    // ---- Editing ----
+
+    function loadDraft() {
+        draftLayout = LayoutModel.load(cfg_layoutJson);
+        history.reset();
+        historyRevision++;
+        clearSelection();
+    }
+    function setDraft(json) {
+        draftLayout = LayoutModel.load(json);
+        internalChange = true;
+        // Undoing everything restores the stored text, so Apply turns off again.
+        cfg_layoutJson = json === savedNormal ? savedJson : json;
+        internalChange = false;
+        historyRevision++;
+        if (!selectedRow || (selectedIndex >= 0 && !selectedElement)) {
+            clearSelection();
         }
     }
-
-    function presetHint(name) {
-        switch (name) {
-        case "nextPrayer": return "Name, time and countdown, the sun path and the full list";
-        case "minimal": return "Name, time, countdown and the sun path, without the list";
-        case "allPrayers": return "Dates and the full timetable";
-        case "hero": return "Large centered prayer name, the sun path and the full list";
-        default: return "";
+    // `key` groups quick repeated changes of one control into one undo step.
+    function edit(change, key) {
+        var before = LayoutModel.serialize(draftLayout);
+        var doc = JSON.parse(before);
+        var place = change(doc.surfaces[currentSurface], doc);
+        var after = LayoutModel.serialize(doc);
+        if (after !== before) {
+            history.record(before, key ? [currentSurface, selectedSection, selectedIndex, key].join("/") : "", Date.now());
+            setDraft(after);
+        }
+        return place;
+    }
+    function undo() {
+        var json = history.undo(LayoutModel.serialize(draftLayout));
+        if (json !== null) {
+            setDraft(json);
         }
     }
-
-    function resetPreset() {
-        applyPreset(currentPresetName === "custom" ? "nextPrayer" : currentPresetName);
+    function redo() {
+        var json = history.redo(LayoutModel.serialize(draftLayout));
+        if (json !== null) {
+            setDraft(json);
+        }
+    }
+    function backToSaved() {
+        var before = LayoutModel.serialize(draftLayout);
+        if (before !== savedNormal) {
+            history.record(before, "", Date.now());
+            clearSelection();
+            setDraft(savedNormal);
+        }
+        cfg_themeLayout = savedThemeLayout;
     }
 
-    function openAddSheet(sectionIndex) {
-        pendingSection = sectionIndex;
-        addElementSheet.open();
+    function setSurface(id) {
+        if (currentSurface !== id) {
+            clearSelection();
+            currentSurface = id;
+        }
     }
-
-    function moveItemToSection(fromSection, itemIndex, toSection) {
-        if (toSection === fromSection || !page.currentSections[toSection] || !page.currentSections[fromSection]) {
+    function clearSelection() {
+        selectedSection = -1;
+        selectedIndex = -1;
+    }
+    function selectItem(row, index) {
+        selectedSection = row;
+        selectedIndex = index;
+        sideTabs.currentIndex = 0;
+    }
+    function selectRow(row) {
+        selectItem(row, -1);
+    }
+    function selectPlace(place) {
+        if (place) {
+            selectItem(place.row, place.index);
+        }
+    }
+    // A row of its own suits the block: lists, lines and duas use the full width.
+    function newRowAlign(type) {
+        var manifest = Registry.get(type);
+        return manifest && manifest.fillWidth ? "stretch" : currentSurface === "full" ? "start" : "center";
+    }
+    // From the canvas: a block that moves ({row, index}) or a new one ({type}).
+    function drop(what, target) {
+        target.align = newRowAlign(what.type);
+        if (what.row === undefined) {
+            addElement(what.type, target);
+        } else {
+            selectPlace(edit(function (s) { return LayoutEdit.move(s, what.row, what.index, target); }));
+        }
+    }
+    function addElement(type, target) {
+        var item = LayoutModel.makeItem(type);
+        if (!item) {
             return;
         }
-        mutateDraft(function (doc) {
-            var sections = doc.surfaces[page.currentSurface].sections;
-            var moved = sections[fromSection].items.splice(itemIndex, 1)[0];
-            if (!moved) {
-                return;
+        // Panels are short, so a clicked block joins the last row there.
+        var last = currentSections.length - 1;
+        var where = target || (currentSurface === "full" || last < 0 ? { row: last + 1, newRow: true, align: newRowAlign(type) } : { row: last });
+        selectPlace(edit(function (s) { return LayoutEdit.insert(s, item, where); }));
+    }
+    function removeItem(row, index) {
+        edit(function (s) { LayoutEdit.remove(s, row, index); });
+        clearSelection();
+    }
+    function duplicateItem(row, index) {
+        selectPlace(edit(function (s) { return LayoutEdit.duplicate(s, row, index); }));
+    }
+    // One step through the reading order, crossing rows at their ends.
+    function step(delta) {
+        var row = selectedSection, index = selectedIndex;
+        var inside = index + delta >= 0 && index + delta < selectedRow.items.length;
+        var target = inside ? { row: row, index: delta > 0 ? index + 2 : index - 1 }
+            : delta > 0 ? (currentSections[row + 1] ? { row: row + 1, index: 0 } : { row: row + 1, newRow: true })
+            : (currentSections[row - 1] ? { row: row - 1 } : { row: 0, newRow: true });
+        selectPlace(edit(function (s) { return LayoutEdit.move(s, row, index, target); }));
+    }
+    function setItemProp(key, value) {
+        var r = selectedSection, i = selectedIndex;
+        edit(function (s) { s.sections[r].items[i].props[key] = value; }, "prop." + key);
+    }
+    function setItemFit(value) {
+        var r = selectedSection, i = selectedIndex;
+        edit(function (s) { s.sections[r].items[i].fit = value; });
+    }
+    function setStyle(key, value) {
+        var r = selectedSection, i = selectedIndex;
+        edit(function (s) {
+            var item = s.sections[r].items[i];
+            item.style = item.style || {};
+            if (value === undefined) {
+                delete item.style[key];
+            } else {
+                item.style[key] = value;
             }
-            sections[toSection].items.push(moved);
-            page.activeSection = toSection;
-            page.selectedSection = toSection;
-            page.selectedIndex = sections[toSection].items.length - 1;
-        });
+        }, "style." + key);
+    }
+    function clearStyle() {
+        var r = selectedSection, i = selectedIndex;
+        edit(function (s) { delete s.sections[r].items[i].style; });
+    }
+    function setRowProp(key, value) {
+        var r = selectedSection;
+        edit(function (s) {
+            if (value === undefined) {
+                delete s.sections[r][key];
+            } else {
+                s.sections[r][key] = value;
+            }
+        }, "row." + key);
+    }
+    function moveRow(delta) {
+        var r = selectedSection;
+        if (!currentSections[r + delta]) {
+            return;
+        }
+        edit(function (s) { LayoutEdit.moveRow(s, r, r + delta); });
+        selectRow(r + delta);
+    }
+    function deleteRow() {
+        var r = selectedSection;
+        edit(function (s) { s.sections.splice(r, 1); });
+        clearSelection();
+    }
+    function setSurfaceProp(key, value) {
+        edit(function (s) {
+            if (value === undefined) {
+                delete s[key];
+            } else {
+                s[key] = value;
+            }
+        }, "surface." + key);
+    }
+    function applyPreset(name) {
+        clearSelection();
+        edit(function (s, doc) { doc.surfaces[page.currentSurface] = Presets.get(name)[page.currentSurface]; });
     }
 
-    function indexForValue(model, value) {
-        if (!model) {
-            return 0;
-        }
+    // ---- Values shown in the controls ----
+
+    function elementLabel(type) {
+        var manifest = Registry.get(type);
+        return manifest ? names.t(manifest.labelKey) : type;
+    }
+    function options(list) {
+        return list.map(function (o) { return { value: o.value, text: page.names.t(o.labelKey) }; });
+    }
+    function indexOf(model, value) {
         for (var i = 0; i < model.length; i++) {
             if (model[i].value === value) {
                 return i;
@@ -225,845 +347,646 @@ KCM.SimpleKCM {
         }
         return 0;
     }
-
-    function loadDraft() {
-        draftLayout = LayoutModel.load(cfg_layoutJson);
-        clearSelection();
-        if (activeSection >= currentSections.length) {
-            activeSection = 0;
+    function gapPx(gap) {
+        return typeof gap === "number" ? gap : namedGaps[gap] || 4;
+    }
+    // The size in px at 100% text size, whether stored as a name or a number.
+    function sizePx(element, key, value) {
+        if (typeof value === "number") {
+            return Math.round(value);
         }
-    }
-
-    function commitDraft() {
-        internalChange = true;
-        cfg_layoutJson = JSON.stringify(draftLayout);
-        internalChange = false;
-        reconcileSelection();
-    }
-
-    function reconcileSelection() {
-        if (!currentSections[selectedSection] || selectedIndex >= currentSections[selectedSection].items.length) {
-            clearSelection();
+        if (key === "thickness") {
+            return value === "s" ? 3 : value === "l" ? 7 : 5;
         }
-        if (activeSection >= currentSections.length) {
-            activeSection = Math.max(0, currentSections.length - 1);
-        }
+        var icon = ["next.icon", "ornament", "progress"].indexOf(element.type) >= 0;
+        var display = element.type === "next.name" && previewTokens.isDisplaySize(value);
+        return Math.round((icon ? previewTokens.iconPx(value) : display ? previewTokens.displayPx(value) : previewTokens.fontPx(value)) / previewTokens.scale);
+    }
+    function styleValue(key, fallback) {
+        var style = selectedElement ? selectedElement.style : null;
+        return style && style[key] !== undefined ? style[key] : fallback;
     }
 
-    function clearSelection() {
-        selectedSection = -1;
-        selectedIndex = -1;
-        if (inspectorSheet.opened) {
-            inspectorSheet.close();
-        }
-    }
-
-    function selectItem(sectionIndex, itemIndex) {
-        activeSection = sectionIndex;
-        selectedSection = sectionIndex;
-        selectedIndex = itemIndex;
-        inspectorSheet.open();
-    }
-
-    function setSurface(id) {
-        if (currentSurface === id) {
-            return;
-        }
-        currentSurface = id;
-        previewWidth = id === "full" ? 360 : id === "panelVertical" ? 84 : 320;
-        clearSelection();
-        activeSection = 0;
-    }
-
-    function mutateDraft(mutator) {
-        var doc = LayoutModel.clone(page.draftLayout);
-        mutator(doc);
-        page.draftLayout = doc;
-        page.commitDraft();
-    }
-
-    function applyPreset(name) {
-        clearSelection();
-        draftLayout = LayoutModel.applyPreset(draftLayout, currentSurface, name);
-        previewWidth = currentSurface === "full" ? 360 : currentSurface === "panelVertical" ? 84 : 320;
-        activeSection = 0;
-        commitDraft();
-    }
-
-    function addSection() {
-        mutateDraft(function (doc) {
-            var sections = doc.surfaces[page.currentSurface].sections;
-            sections.push({ direction: "row", align: "center", gap: "s", items: [] });
-            page.activeSection = sections.length - 1;
-        });
-        clearSelection();
-    }
-
-    function moveSection(index, delta) {
-        var target = index + delta;
-        if (target < 0 || target >= page.currentSections.length) {
-            return;
-        }
-        clearSelection();
-        mutateDraft(function (doc) {
-            var sections = doc.surfaces[page.currentSurface].sections;
-            var tmp = sections[index];
-            sections[index] = sections[target];
-            sections[target] = tmp;
-            page.activeSection = target;
-        });
-    }
-
-    function deleteSection(index) {
-        clearSelection();
-        mutateDraft(function (doc) {
-            doc.surfaces[page.currentSurface].sections.splice(index, 1);
-        });
-    }
-
-    function setSectionProp(sectionIndex, key, value) {
-        clearSelection();
-        mutateDraft(function (doc) {
-            doc.surfaces[page.currentSurface].sections[sectionIndex][key] = value;
-        });
-    }
-
-    function elementsForGroup(group) {
-        var out = [];
-        var all = Registry.list();
-        for (var i = 0; i < all.length; i++) {
-            if (all[i].group === group) {
-                out.push(all[i]);
-            }
-        }
-        return out;
-    }
-
-    function elementLabel(type) {
-        var manifest = Registry.get(type);
-        return manifest ? page.l10n.t(manifest.labelKey) : type;
-    }
-
-    function optionsModel(prop) {
-        var out = [];
-        if (!prop || !prop.options) {
-            return out;
-        }
-        for (var i = 0; i < prop.options.length; i++) {
-            var o = prop.options[i];
-            out.push({ value: o.value, text: page.l10n.t(o.labelKey) });
-        }
-        return out;
-    }
-
-    function addElementToSection(type, sectionIndex) {
-        var item = LayoutModel.makeItem(type);
-        if (!item) {
-            return;
-        }
-        clearSelection();
-        mutateDraft(function (doc) {
-            var sections = doc.surfaces[page.currentSurface].sections;
-            if (sections.length === 0) {
-                sections.push({ direction: "row", align: "center", gap: "s", items: [] });
-                page.activeSection = 0;
-            }
-            var target = Math.max(0, Math.min(sectionIndex >= 0 ? sectionIndex : page.activeSection, sections.length - 1));
-            sections[target].items.push(LayoutModel.clone(item));
-            page.activeSection = target;
-            page.selectedSection = target;
-            page.selectedIndex = sections[target].items.length - 1;
-        });
-    }
-
-    function addElement(type) {
-        addElementToSection(type, activeSection);
-    }
-
-    function handleDrop(sectionIndex, text) {
-        if (!text) {
-            return;
-        }
-        if (text.indexOf("add:") === 0) {
-            addElementToSection(text.substring(4), sectionIndex);
-            return;
-        }
-        if (text.indexOf("move:") === 0) {
-            var parts = text.split(":");
-            var fromSection = parseInt(parts[1], 10);
-            var fromIndex = parseInt(parts[2], 10);
-            if (!isFinite(fromSection) || !isFinite(fromIndex)) {
-                return;
-            }
-            clearSelection();
-            mutateDraft(function (doc) {
-                var sections = doc.surfaces[page.currentSurface].sections;
-                var source = sections[fromSection];
-                if (!source || !source.items[fromIndex]) {
-                    return;
-                }
-                var moved = source.items.splice(fromIndex, 1)[0];
-                if (!sections[sectionIndex]) {
-                    return;
-                }
-                sections[sectionIndex].items.push(moved);
-                page.activeSection = sectionIndex;
-                page.selectedSection = sectionIndex;
-                page.selectedIndex = sections[sectionIndex].items.length - 1;
-            });
-        }
-    }
-
-    function removeItem(sectionIndex, itemIndex) {
-        if (selectedSection === sectionIndex) {
-            if (selectedIndex === itemIndex) {
-                clearSelection();
-            } else if (selectedIndex > itemIndex) {
-                selectedIndex -= 1;
-            }
-        }
-        mutateDraft(function (doc) {
-            var section = doc.surfaces[page.currentSurface].sections[sectionIndex];
-            if (section) {
-                section.items.splice(itemIndex, 1);
-            }
-        });
-    }
-
-    function moveItem(sectionIndex, itemIndex, delta) {
-        var target = itemIndex + delta;
-        var items = page.currentSections[sectionIndex] ? page.currentSections[sectionIndex].items : [];
-        if (target < 0 || target >= items.length) {
-            return;
-        }
-        activeSection = sectionIndex;
-        mutateDraft(function (doc) {
-            var list = doc.surfaces[page.currentSurface].sections[sectionIndex].items;
-            var tmp = list[itemIndex];
-            list[itemIndex] = list[target];
-            list[target] = tmp;
-            page.selectedSection = sectionIndex;
-            page.selectedIndex = target;
-        });
-    }
-
-    function setItemProp(sectionIndex, itemIndex, key, value) {
-        mutateDraft(function (doc) {
-            var section = doc.surfaces[page.currentSurface].sections[sectionIndex];
-            if (section && section.items[itemIndex]) {
-                section.items[itemIndex].props[key] = value;
-            }
-        });
-    }
-
-    function setItemFit(sectionIndex, itemIndex, value) {
-        mutateDraft(function (doc) {
-            var section = doc.surfaces[page.currentSurface].sections[sectionIndex];
-            if (section && section.items[itemIndex]) {
-                section.items[itemIndex].fit = value === "hideTight" ? "hideTight" : "keep";
-            }
-        });
-    }
-
-    ColumnLayout {
-        id: mainColumn
-        width: parent ? parent.width : implicitWidth
-        spacing: Kirigami.Units.largeSpacing
-
-        QQC2.ButtonGroup { id: surfaceButtonGroup; exclusive: true }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing
-
-            Repeater {
-                model: page.surfaceModel
-                QQC2.Button {
-                    required property var modelData
-                    text: modelData.label
-                    checkable: true
-                    checked: page.currentSurface === modelData.id
-                    QQC2.ButtonGroup.group: surfaceButtonGroup
-                    onClicked: page.setSurface(modelData.id)
-                }
-            }
-            Item { Layout.fillWidth: true }
-        }
-
-        Kirigami.InlineMessage {
-            Layout.fillWidth: true
-            visible: page.currentSurface === "full" && page.sceneTheme !== null
-            type: Kirigami.MessageType.Information
-            text: page.sceneTheme ? "The " + page.sceneTheme.name + " theme draws its own popup, so this layout is not shown right now. To use it, turn off \"Use this theme's own design\" on the Appearance page." : ""
-        }
+    header: ColumnLayout {
+        LayoutMirroring.enabled: texts.isRtl
+        LayoutMirroring.childrenInherit: true
+        spacing: Kirigami.Units.smallSpacing
 
         Flow {
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
-
-            RowLayout {
-                spacing: 2
-                QQC2.Label { text: "Preview:" }
-                QQC2.ComboBox {
-                    id: previewLanguageCombo
-                    Layout.preferredWidth: Kirigami.Units.gridUnit * 9
-                    model: page.previewLanguageModel
-                    textRole: "text"
-                    valueRole: "value"
-                    currentIndex: page.indexForValue(page.previewLanguageModel, page.previewLanguageMode)
-                    onActivated: page.previewLanguageMode = currentValue
+            Repeater {
+                model: page.surfaces
+                QQC2.Button {
+                    required property var modelData
+                    text: modelData.label
+                    checkable: true
+                    autoExclusive: true
+                    checked: page.currentSurface === modelData.id
+                    onClicked: page.setSurface(modelData.id)
                 }
             }
-
-            RowLayout {
-                spacing: 2
-                QQC2.Label { text: "Width:" }
-                QQC2.Slider {
-                    id: previewWidthSlider
-                    Layout.preferredWidth: Kirigami.Units.gridUnit * 9
-                    from: page.minPreviewWidth
-                    to: page.maxPreviewWidth
-                    stepSize: 1
-                    onMoved: page.previewWidth = Math.round(value)
-                }
-                QQC2.Label {
-                    text: Math.round(page.previewWidth) + " px"
-                    Layout.minimumWidth: Kirigami.Units.gridUnit * 3
-                    opacity: 0.75
-                }
+            Item { width: Kirigami.Units.largeSpacing; height: 1 }
+            component Tool: QQC2.ToolButton {
+                display: QQC2.AbstractButton.IconOnly
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.text: text
+            }
+            Tool {
+                text: page.tr("Undo")
+                icon.name: "edit-undo-symbolic"
+                enabled: page.canUndo
+                onClicked: page.undo()
+            }
+            Tool {
+                text: page.tr("Redo")
+                icon.name: "edit-redo-symbolic"
+                enabled: page.canRedo
+                onClicked: page.redo()
+            }
+            Tool {
+                text: page.tr("Go back to saved")
+                icon.name: "document-revert-symbolic"
+                enabled: page.changed
+                onClicked: page.backToSaved()
+            }
+            SaveStatus {
+                height: undoHeight.height
+                language: texts
+                changed: page.changed
+                Item { id: undoHeight; implicitHeight: Kirigami.Units.gridUnit * 1.8; visible: true }
             }
         }
-
-        Binding {
-            target: previewWidthSlider
-            property: "value"
-            value: page.previewWidth
-        }
-
-        // Live preview using the same renderer as the applet.
-        Item {
-            id: previewHost
+        Kirigami.InlineMessage {
             Layout.fillWidth: true
-            Layout.preferredHeight: fullPreview.visible ? fullPreview.height : panelFrame.height
+            visible: page.currentSurface === "full" && page.sceneTheme !== null
+            text: page.sceneTheme ? page.tr("The {theme} theme draws its own popup, so this layout is not shown right now.",
+                { theme: texts.isRtl ? page.sceneTheme.nameAr : page.sceneTheme.name }) : ""
+            actions: Kirigami.Action {
+                text: page.tr("Use my layout instead")
+                onTriggered: page.cfg_themeLayout = false
+            }
+        }
+    }
 
-            Ui.FullRepresentation {
-                id: fullPreview
-                visible: page.currentSurface === "full"
-                x: 0
-                y: 0
-                width: page.previewWidth
-                height: naturalHeight
-                preview: true
-                layout: page.currentLayout
-                prayerState: page.previewState
-                tokens: previewTokens
-                l10n: page.l10n
+    Shortcut { sequences: [StandardKey.Undo]; onActivated: page.undo() }
+    Shortcut { sequences: [StandardKey.Redo]; onActivated: page.redo() }
+
+    Item {
+        id: body
+        anchors.fill: parent
+        LayoutMirroring.enabled: texts.isRtl
+        LayoutMirroring.childrenInherit: true
+
+        readonly property real gap: Kirigami.Units.largeSpacing
+        readonly property bool strip: page.currentSurface === "panelHorizontal"
+        readonly property bool narrowPreview: page.currentSurface === "panelVertical"
+        readonly property bool threeColumns: !strip && (narrowPreview || width >= Kirigami.Units.gridUnit * 52)
+        readonly property real previewW: strip ? width : narrowPreview ? Math.round(width * 0.24)
+            : Math.min(page.previewSize + gap * 2, Math.round(width * (threeColumns ? 0.36 : 0.46)))
+        readonly property real previewH: strip ? Math.round(Kirigami.Units.gridUnit * 2.4 + 72) : height
+        readonly property real restX: strip ? 0 : previewW + gap
+        readonly property real restW: width - restX - gap
+        readonly property real restY: strip ? previewH : 0
+        readonly property real restH: height - restY
+        readonly property real sideW: strip || threeColumns ? Math.round(restW * 0.5) : restW
+
+        // ---- Pinned preview ----
+        Rectangle {
+            id: previewPane
+            anchors.left: parent.left
+            width: body.previewW
+            height: body.previewH
+            color: Kirigami.Theme.alternateBackgroundColor
+            clip: true
+
+            RowLayout {
+                id: previewBar
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.margins: Kirigami.Units.smallSpacing
+                spacing: Kirigami.Units.smallSpacing
+                QQC2.Slider {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: Kirigami.Units.gridUnit * 2
+                    Layout.maximumWidth: Kirigami.Units.gridUnit * 14
+                    from: page.currentSurface === "full" ? 280 : page.currentSurface === "panelVertical" ? 40 : 24
+                    to: page.currentSurface === "full" ? 560 : page.currentSurface === "panelVertical" ? 160 : 72
+                    value: page.previewSize
+                    onMoved: {
+                        var sizes = Object.assign({}, page.previewSizes);
+                        sizes[page.currentSurface] = Math.round(value);
+                        page.previewSizes = sizes;
+                    }
+                    Accessible.name: page.tr("Preview size")
+                    QQC2.ToolTip.visible: hovered || pressed
+                    QQC2.ToolTip.text: page.tr("Preview size") + ": " + Math.round(page.previewSize) + " " + page.tr("px")
+                }
+                QQC2.ToolButton {
+                    Layout.alignment: Qt.AlignRight
+                    text: page.previewLanguage === "ar" ? "ع" : "En"
+                    checkable: true
+                    checked: page.otherLanguage
+                    onToggled: page.otherLanguage = checked
+                    Accessible.name: page.tr("Preview in the other language")
+                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.text: page.tr("Preview in the other language")
+                }
             }
 
-            Rectangle {
-                id: panelFrame
-                visible: page.currentSurface !== "full"
-                width: page.previewWidth
-                height: page.currentSurface === "panelVertical"
-                    ? Math.max(120, panelSurface.implicitHeight + 20)
-                    : Math.max(46, panelSurface.implicitHeight + 18)
-                radius: 12
-                color: previewTokens.custom ? previewTokens.cardColor : Kirigami.Theme.backgroundColor
-                border.width: 1
-                border.color: previewTokens.borderColor
-                clip: true
+            Item {
+                id: stage
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.bottom: previewBar.top
+                anchors.margins: Kirigami.Units.smallSpacing
 
-                Ui.SurfaceView {
-                    id: panelSurface
+                Ui.FullRepresentation {
+                    visible: page.currentSurface === "full"
+                    width: page.previewSize
+                    height: naturalHeight
+                    // Always the whole popup: shrink it when the window is small.
+                    scale: Math.min(1, stage.width / width, stage.height / height)
                     anchors.centerIn: parent
-                    width: implicitWidth
-                    constraintWidth: panelFrame.width
-                    surface: page.currentSurface
-                    layout: page.currentLayout
+                    preview: true
+                    editor: previewEditor
+                    layout: page.draftLayout.surfaces.full
                     prayerState: page.previewState
                     tokens: previewTokens
                     l10n: page.l10n
-                    compact: true
                 }
-            }
-        }
-
-        // Presets gallery
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
-                QQC2.Label {
-                    text: "Start from a preset"
-                    font.bold: true
-                }
-                QQC2.Label {
-                    visible: page.currentPresetName === "custom"
-                    text: "Customised"
-                    color: Kirigami.Theme.highlightColor
-                    font: Kirigami.Theme.smallFont
-                }
-                Item { Layout.fillWidth: true }
-                QQC2.Button {
-                    visible: page.currentPresetName === "custom"
-                    text: "Reset to Next Prayer"
-                    icon.name: "document-revert-symbolic"
-                    onClicked: page.resetPreset()
-                }
-            }
-
-            Flow {
-                Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
-                Repeater {
-                    model: Presets.list()
-                    delegate: QQC2.Button {
-                        id: presetButton
-                        required property string modelData
-                        text: page.presetTitle(presetButton.modelData)
-                        checkable: true
-                        checked: page.currentPresetName === presetButton.modelData
-                        onClicked: page.applyPreset(presetButton.modelData)
-                        QQC2.ToolTip.visible: hovered
-                        QQC2.ToolTip.text: page.presetHint(presetButton.modelData)
-                    }
-                }
-            }
-
-            QQC2.Label {
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
-                text: page.currentPresetName === "custom"
-                    ? "This surface has been changed from the preset. Pick a preset to start over, or keep editing below."
-                    : page.presetHint(page.currentPresetName) + "."
-                font: Kirigami.Theme.smallFont
-                opacity: 0.72
-                wrapMode: Text.WordWrap
-            }
-        }
-
-        // Structure board
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing
-            QQC2.Label {
-                text: "Structure"
-                font.bold: true
-            }
-            QQC2.Label {
-                text: "Click an element to edit it. Drag chips between sections or use the arrows."
-                font: Kirigami.Theme.smallFont
-                opacity: 0.72
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
-                elide: Text.ElideRight
-            }
-            QQC2.Button {
-                icon.name: "list-add-symbolic"
-                text: "Add section"
-                onClicked: page.addSection()
-            }
-        }
-
-        QQC2.Label {
-            visible: page.currentSections.length === 0
-            text: "This surface has no sections yet. Add a section, then click or drag elements into it."
-            opacity: 0.75
-            wrapMode: Text.WordWrap
-            Layout.fillWidth: true
-        }
-
-        Repeater {
-            model: page.currentSections
-            delegate: Rectangle {
-                id: sectionBox
-                required property var modelData
-                required property int index
-                readonly property var sectionItems: modelData && modelData.items ? modelData.items : []
-                Layout.fillWidth: true
-                implicitHeight: sectionColumn.implicitHeight + 16
-                radius: 8
-                color: Kirigami.Theme.alternateBackgroundColor
-                border.width: dropArea.containsDrag || page.activeSection === index ? 2 : 1
-                border.color: dropArea.containsDrag
-                    ? Kirigami.Theme.highlightColor
-                    : (page.activeSection === index ? Kirigami.Theme.highlightColor : Kirigami.Theme.disabledTextColor)
-
                 Rectangle {
-                    anchors.fill: parent
-                    radius: 8
-                    color: Kirigami.Theme.highlightColor
-                    opacity: dropArea.containsDrag ? 0.10 : 0.0
-                    Behavior on opacity {
-                        NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic }
-                    }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: page.activeSection = sectionBox.index
-                }
-
-                DropArea {
-                    id: dropArea
-                    anchors.fill: parent
-                    onEntered: page.activeSection = sectionBox.index
-                    onDropped: function (drop) {
-                        page.handleDrop(sectionBox.index, drop.text);
-                    }
-                }
-
-                ColumnLayout {
-                    id: sectionColumn
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: 8
-                    spacing: Kirigami.Units.smallSpacing
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Kirigami.Units.smallSpacing
-
-                        QQC2.Label {
-                            text: "Section " + (sectionBox.index + 1)
-                            font.bold: true
-                        }
-                        QQC2.Label {
-                            visible: dropArea.containsDrag
-                            text: "Drop here"
-                            color: Kirigami.Theme.highlightColor
-                            font.bold: true
-                        }
-                        QQC2.Label {
-                            visible: sectionBox.sectionItems.length === 0 && !dropArea.containsDrag
-                            text: "No elements yet"
-                            opacity: 0.6
-                            font: Kirigami.Theme.smallFont
-                            Layout.fillWidth: true
-                            Layout.minimumWidth: 0
-                            elide: Text.ElideRight
-                        }
-                        Item {
-                            visible: sectionBox.sectionItems.length > 0
-                            Layout.fillWidth: true
-                        }
-
-                        QQC2.Button {
-                            icon.name: "list-add-symbolic"
-                            text: "Add element"
-                            onClicked: page.openAddSheet(sectionBox.index)
-                        }
-                        QQC2.ToolButton {
-                            icon.name: "go-up-symbolic"
-                            enabled: sectionBox.index > 0
-                            onClicked: page.moveSection(sectionBox.index, -1)
-                            QQC2.ToolTip.visible: hovered
-                            QQC2.ToolTip.text: "Move section up"
-                        }
-                        QQC2.ToolButton {
-                            icon.name: "go-down-symbolic"
-                            enabled: sectionBox.index < page.currentSections.length - 1
-                            onClicked: page.moveSection(sectionBox.index, 1)
-                            QQC2.ToolTip.visible: hovered
-                            QQC2.ToolTip.text: "Move section down"
-                        }
-                        QQC2.ToolButton {
-                            icon.name: "edit-delete-symbolic"
-                            onClicked: page.deleteSection(sectionBox.index)
-                            QQC2.ToolTip.visible: hovered
-                            QQC2.ToolTip.text: "Delete section"
-                        }
-                    }
-
-                    Flow {
-                        Layout.fillWidth: true
-                        spacing: Kirigami.Units.smallSpacing
-
-                        RowLayout {
-                            spacing: 2
-                            QQC2.Label {
-                                text: page.l10n.t("prop.direction")
-                                font: Kirigami.Theme.smallFont
-                                opacity: 0.72
-                            }
-                            QQC2.ComboBox {
-                                Layout.preferredWidth: Kirigami.Units.gridUnit * 7
-                                model: page.directionModel
-                                textRole: "text"
-                                valueRole: "value"
-                                currentIndex: page.indexForValue(page.directionModel, sectionBox.modelData.direction)
-                                onActivated: page.setSectionProp(sectionBox.index, "direction", currentValue)
-                            }
-                        }
-                        RowLayout {
-                            spacing: 2
-                            QQC2.Label {
-                                text: page.l10n.t("prop.align")
-                                font: Kirigami.Theme.smallFont
-                                opacity: 0.72
-                            }
-                            QQC2.ComboBox {
-                                Layout.preferredWidth: Kirigami.Units.gridUnit * 7
-                                model: page.alignModel
-                                textRole: "text"
-                                valueRole: "value"
-                                currentIndex: page.indexForValue(page.alignModel, sectionBox.modelData.align)
-                                onActivated: page.setSectionProp(sectionBox.index, "align", currentValue)
-                            }
-                        }
-                        RowLayout {
-                            spacing: 2
-                            QQC2.Label {
-                                text: page.l10n.t("prop.gap")
-                                font: Kirigami.Theme.smallFont
-                                opacity: 0.72
-                            }
-                            QQC2.ComboBox {
-                                Layout.preferredWidth: Kirigami.Units.gridUnit * 4
-                                model: page.gapModel
-                                textRole: "text"
-                                valueRole: "value"
-                                currentIndex: page.indexForValue(page.gapModel, sectionBox.modelData.gap)
-                                onActivated: page.setSectionProp(sectionBox.index, "gap", currentValue)
-                            }
-                        }
-                    }
-
-                    Flow {
-                        Layout.fillWidth: true
-                        spacing: Kirigami.Units.smallSpacing
-                        visible: sectionBox.sectionItems.length > 0
-
-                        Repeater {
-                            model: sectionBox.sectionItems
-                            delegate: Rectangle {
-                                id: itemChip
-                                required property var modelData
-                                required property int index
-                                readonly property bool selected: page.selectedSection === sectionBox.index && page.selectedIndex === index
-                                width: chipRow.implicitWidth + 8
-                                height: Kirigami.Units.gridUnit * 2.25
-                                radius: 6
-                                color: selected ? Kirigami.Theme.backgroundColor : Kirigami.Theme.alternateBackgroundColor
-                                border.width: selected ? 2 : 1
-                                border.color: selected ? Kirigami.Theme.highlightColor : Kirigami.Theme.disabledTextColor
-
-                                Drag.active: chipMouse.drag.active
-                                Drag.source: itemChip
-                                Drag.hotSpot.x: width / 2
-                                Drag.hotSpot.y: height / 2
-                                Drag.mimeData: ({ "text/plain": "move:" + sectionBox.index + ":" + itemChip.index })
-
-                                MouseArea {
-                                    id: chipMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    drag.target: itemChip
-                                    drag.axis: Drag.XAndYAxis
-                                    onClicked: page.selectItem(sectionBox.index, itemChip.index)
-                                    onReleased: {
-                                        itemChip.x = 0;
-                                        itemChip.y = 0;
-                                    }
-                                }
-
-                                RowLayout {
-                                    id: chipRow
-                                    anchors.centerIn: parent
-                                    spacing: 0
-
-                                    QQC2.ToolButton {
-                                        icon.name: "go-previous-symbolic"
-                                        flat: true
-                                        implicitWidth: 24
-                                        implicitHeight: 24
-                                        enabled: itemChip.index > 0
-                                        onClicked: page.moveItem(sectionBox.index, itemChip.index, -1)
-                                        QQC2.ToolTip.visible: hovered
-                                        QQC2.ToolTip.text: "Move earlier"
-                                    }
-                                    QQC2.Label {
-                                        text: page.elementLabel(itemChip.modelData.type)
-                                        font: Kirigami.Theme.defaultFont
-                                        color: Kirigami.Theme.textColor
-                                        leftPadding: 2
-                                        rightPadding: 2
-                                    }
-                                    QQC2.ToolButton {
-                                        icon.name: "go-next-symbolic"
-                                        flat: true
-                                        implicitWidth: 24
-                                        implicitHeight: 24
-                                        enabled: itemChip.index < sectionBox.sectionItems.length - 1
-                                        onClicked: page.moveItem(sectionBox.index, itemChip.index, 1)
-                                        QQC2.ToolTip.visible: hovered
-                                        QQC2.ToolTip.text: "Move later"
-                                    }
-                                    QQC2.ToolButton {
-                                        icon.name: "list-remove-symbolic"
-                                        flat: true
-                                        implicitWidth: 24
-                                        implicitHeight: 24
-                                        onClicked: page.removeItem(sectionBox.index, itemChip.index)
-                                        QQC2.ToolTip.visible: hovered
-                                        QQC2.ToolTip.text: "Remove element"
-                                    }
-                                }
-                            }
-                        }
+                    visible: page.currentSurface !== "full"
+                    anchors.centerIn: parent
+                    width: body.strip ? parent.width : page.previewSize
+                    height: body.strip ? page.previewSize : parent.height
+                    color: Kirigami.Theme.backgroundColor
+                    border.width: 1
+                    border.color: previewTokens.borderColor
+                    radius: Kirigami.Units.cornerRadius
+                    clip: true
+                    Ui.SurfaceView {
+                        anchors.centerIn: parent
+                        width: implicitWidth
+                        constraintWidth: body.strip ? parent.width : page.previewSize
+                        fitHeight: body.strip ? page.previewSize : 0
+                        surface: page.currentSurface === "full" ? "panelHorizontal" : page.currentSurface
+                        layout: page.currentSurface === "full" ? ({ sections: [] }) : page.currentLayout
+                        prayerState: page.previewState
+                        tokens: previewTokens
+                        l10n: page.l10n
+                        compact: true
+                        editor: previewEditor
                     }
                 }
             }
         }
 
-    }
+        // ---- Blocks ----
+        BlockCanvas {
+            id: canvas
+            anchors.left: parent.left
+            anchors.leftMargin: body.restX + (body.strip ? body.gap : 0)
+            y: body.restY
+            width: body.strip || body.threeColumns ? body.restW - body.sideW - body.gap : body.restW
+            height: body.strip || body.threeColumns ? body.restH : Math.round(body.restH * 0.48)
+            page: page
+            language: texts
+        }
 
-    Kirigami.OverlaySheet {
-        id: addElementSheet
-        title: page.pendingSection >= 0 ? "Add element to Section " + (page.pendingSection + 1) : "Add element"
-        onClosed: page.pendingSection = -1
-
+        // ---- Side panel ----
         ColumnLayout {
-            Layout.fillWidth: true
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 24
-            spacing: Kirigami.Units.smallSpacing
+            anchors.right: parent.right
+            anchors.rightMargin: body.gap
+            y: body.strip || body.threeColumns ? body.restY : canvas.height + Kirigami.Units.smallSpacing
+            width: body.sideW
+            height: body.height - y
+            spacing: 0
 
-            Repeater {
-                model: Registry.groups()
-                delegate: ColumnLayout {
-                    id: addGroup
-                    required property var modelData
-                    Layout.fillWidth: true
-                    spacing: 2
+            QQC2.TabBar {
+                id: sideTabs
+                Layout.fillWidth: true
+                QQC2.TabButton {
+                    text: page.selectedElement ? page.elementLabel(page.selectedElement.type) : page.selectedRow ? page.tr("Row") : page.tr("Whole layout")
+                }
+                QQC2.TabButton { text: page.tr("Add") }
+                QQC2.TabButton { text: page.tr("Layouts") }
+            }
+            StackLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                currentIndex: sideTabs.currentIndex
 
-                    QQC2.Label {
-                        text: page.l10n.t("group." + addGroup.modelData)
-                        font: Kirigami.Theme.smallFont
-                        opacity: 0.72
-                    }
-                    Flow {
-                        Layout.fillWidth: true
-                        spacing: Kirigami.Units.smallSpacing
-                        Repeater {
-                            model: page.elementsForGroup(addGroup.modelData)
-                            delegate: QQC2.Button {
-                                id: addButton
-                                required property var modelData
-                                text: page.l10n.t(addButton.modelData.labelKey)
-                                onClicked: {
-                                    page.addElementToSection(addButton.modelData.type, page.pendingSection);
-                                    addElementSheet.close();
-                                }
-                            }
+                component Panel: QQC2.ScrollView {
+                    id: panel
+                    default property alias content: panelColumn.data
+                    contentWidth: availableWidth
+                    QQC2.ScrollBar.horizontal.policy: QQC2.ScrollBar.AlwaysOff
+                    Item {
+                        width: panel.availableWidth
+                        implicitHeight: panelColumn.implicitHeight + Kirigami.Units.largeSpacing * 2
+                        ColumnLayout {
+                            id: panelColumn
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: Kirigami.Units.largeSpacing
+                            spacing: Kirigami.Units.largeSpacing
                         }
                     }
                 }
-            }
-        }
-    }
-
-    Kirigami.OverlaySheet {
-        id: inspectorSheet
-        title: "Edit " + page.elementLabel(page.selectedElement ? page.selectedElement.type : "")
-        onClosed: {
-            if (page.selectedSection !== -1 || page.selectedIndex !== -1) {
-                page.selectedSection = -1;
-                page.selectedIndex = -1;
-            }
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 24
-            spacing: Kirigami.Units.smallSpacing
-
-            RowLayout {
-                visible: page.currentSections.length > 1
-                Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
-                QQC2.Label {
-                    text: "Section:"
-                    Layout.minimumWidth: Kirigami.Units.gridUnit * 8
-                }
-                QQC2.ComboBox {
+                component Hint: QQC2.Label {
                     Layout.fillWidth: true
-                    model: page.sectionChoices
-                    currentIndex: page.selectedSection
-                    onActivated: page.moveItemToSection(page.selectedSection, page.selectedIndex, currentValue)
+                    wrapMode: Text.WordWrap
+                    opacity: 0.75
                 }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
-                QQC2.Label {
-                    text: page.l10n.t("prop.fit")
-                    Layout.minimumWidth: Kirigami.Units.gridUnit * 8
-                }
-                QQC2.ComboBox {
+                component Choice: ColumnLayout {
+                    id: choice
+                    property string label
+                    property var model: []
+                    property var value
+                    signal picked(var value)
                     Layout.fillWidth: true
-                    model: page.fitModel
-                    textRole: "text"
-                    valueRole: "value"
-                    currentIndex: page.indexForValue(page.fitModel, page.selectedElement ? page.selectedElement.fit : "keep")
-                    onActivated: page.setItemFit(page.selectedSection, page.selectedIndex, currentValue)
-                }
-            }
-
-            Repeater {
-                model: page.inspectorProps
-                delegate: ColumnLayout {
-                    id: propRow
-                    required property var modelData
-                    readonly property var propData: modelData
-                    Layout.fillWidth: true
-                    spacing: 2
-
-                    QQC2.Label {
-                        visible: propRow.propData.type !== "bool"
-                        text: page.l10n.t(propRow.propData.labelKey)
-                        font: Kirigami.Theme.smallFont
-                        opacity: 0.8
-                    }
-
+                    spacing: 0
+                    QQC2.Label { text: choice.label }
                     QQC2.ComboBox {
-                        visible: propRow.propData.type === "enum"
                         Layout.fillWidth: true
-                        model: page.optionsModel(propRow.propData)
+                        model: choice.model
                         textRole: "text"
                         valueRole: "value"
-                        currentIndex: page.indexForValue(
-                            page.optionsModel(propRow.propData),
-                            page.selectedElement && page.selectedElement.props ? page.selectedElement.props[propRow.propData.key] : propRow.propData.default
-                        )
-                        onActivated: page.setItemProp(page.selectedSection, page.selectedIndex, propRow.propData.key, currentValue)
+                        currentIndex: page.indexOf(choice.model, choice.value)
+                        onActivated: choice.picked(currentValue)
+                        Accessible.name: choice.label
+                    }
+                }
+                component IconAction: QQC2.ToolButton {
+                    display: QQC2.AbstractButton.IconOnly
+                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.text: text
+                }
+
+                Panel { // ---- What is selected ----
+                    // Whole layout
+                    Hint {
+                        visible: !page.selectedRow
+                        text: page.tr("Click a block to change it, or drag it to another place. Drop it between two rows to give it a row of its own.")
+                    }
+                    NumberField {
+                        visible: !page.selectedRow
+                        language: texts
+                        label: page.tr("Space between rows")
+                        to: 48
+                        value: page.currentLayout.spacing !== undefined ? page.currentLayout.spacing : page.currentSurface === "full" ? 8 : 2
+                        automatic: page.currentLayout.spacing === undefined
+                        onEdited: function (v) { page.setSurfaceProp("spacing", v); }
+                        onCleared: page.setSurfaceProp("spacing", undefined)
+                    }
+                    NumberField {
+                        visible: !page.selectedRow && page.currentSurface === "full"
+                        language: texts
+                        label: page.tr("Space around the content")
+                        to: 60
+                        value: page.currentLayout.padding !== undefined ? page.currentLayout.padding : 18
+                        automatic: page.currentLayout.padding === undefined
+                        onEdited: function (v) { page.setSurfaceProp("padding", v); }
+                        onCleared: page.setSurfaceProp("padding", undefined)
                     }
 
-                    QQC2.CheckBox {
-                        visible: propRow.propData.type === "bool"
-                        text: page.l10n.t(propRow.propData.labelKey)
-                        checked: page.selectedElement && page.selectedElement.props
-                            ? page.selectedElement.props[propRow.propData.key] === true
-                            : propRow.propData.default === true
-                        onClicked: page.setItemProp(page.selectedSection, page.selectedIndex, propRow.propData.key, checked)
+                    // A row
+                    RowLayout {
+                        visible: !!page.selectedRow && !page.selectedElement
+                        spacing: 0
+                        IconAction { text: page.tr("Move row up"); icon.name: "go-up-symbolic"; enabled: page.selectedSection > 0; onClicked: page.moveRow(-1) }
+                        IconAction { text: page.tr("Move row down"); icon.name: "go-down-symbolic"; enabled: page.selectedSection < page.currentSections.length - 1; onClicked: page.moveRow(1) }
+                        IconAction { text: page.tr("Delete row"); icon.name: "edit-delete-symbolic"; onClicked: page.deleteRow() }
+                    }
+                    Choice {
+                        visible: !!page.selectedRow && !page.selectedElement
+                        label: page.tr("Blocks are placed")
+                        model: [{ value: "row", text: page.tr("Side by side") }, { value: "column", text: page.tr("Stacked") }, { value: "auto", text: page.tr("Automatic") }]
+                        value: page.selectedRow ? page.selectedRow.direction : "row"
+                        onPicked: function (v) { page.setRowProp("direction", v); }
+                    }
+                    Choice {
+                        visible: !!page.selectedRow && !page.selectedElement
+                        label: page.tr("Align")
+                        model: [{ value: "start", text: page.tr("Start") }, { value: "center", text: page.tr("Middle") }, { value: "end", text: page.tr("End") }, { value: "stretch", text: page.tr("Fill the width") }]
+                        value: page.selectedRow ? page.selectedRow.align : "center"
+                        onPicked: function (v) { page.setRowProp("align", v); }
+                    }
+                    NumberField {
+                        visible: !!page.selectedRow && !page.selectedElement
+                        language: texts
+                        label: page.tr("Space between blocks")
+                        to: 64
+                        value: page.gapPx(page.selectedRow ? page.selectedRow.gap : "s")
+                        automatic: !page.selectedRow || page.selectedRow.gap === "s"
+                        onEdited: function (v) { page.setRowProp("gap", v); }
+                        onCleared: page.setRowProp("gap", "s")
+                    }
+                    NumberField {
+                        visible: !!page.selectedRow && !page.selectedElement
+                        language: texts
+                        label: page.tr("Extra space above this row")
+                        from: -24
+                        to: 48
+                        value: page.selectedRow && page.selectedRow.before ? page.selectedRow.before : 0
+                        automatic: !page.selectedRow || !page.selectedRow.before
+                        onEdited: function (v) { page.setRowProp("before", v); }
+                        onCleared: page.setRowProp("before", undefined)
                     }
 
-                    QQC2.TextField {
-                        visible: propRow.propData.type === "text"
-                        Layout.fillWidth: true
-                        text: page.selectedElement && page.selectedElement.props
-                            ? (page.selectedElement.props[propRow.propData.key] || "")
-                            : ""
-                        placeholderText: page.l10n.t("prop.text")
-                        onEditingFinished: page.setItemProp(page.selectedSection, page.selectedIndex, propRow.propData.key, text)
+                    // A block
+                    RowLayout {
+                        visible: !!page.selectedElement
+                        spacing: 0
+                        IconAction { text: page.tr("Move earlier"); icon.name: texts.isRtl ? "go-next-symbolic" : "go-previous-symbolic"; onClicked: page.step(-1) }
+                        IconAction { text: page.tr("Move later"); icon.name: texts.isRtl ? "go-previous-symbolic" : "go-next-symbolic"; onClicked: page.step(1) }
+                        IconAction { text: page.tr("Duplicate"); icon.name: "edit-copy-symbolic"; onClicked: page.duplicateItem(page.selectedSection, page.selectedIndex) }
+                        IconAction { text: page.tr("Delete"); icon.name: "edit-delete-symbolic"; onClicked: page.removeItem(page.selectedSection, page.selectedIndex) }
+                    }
+                    Repeater {
+                        model: page.inspectorProps
+                        delegate: Loader {
+                            id: prop
+                            required property var modelData
+                            readonly property var value: {
+                                var props = page.selectedElement ? page.selectedElement.props : {};
+                                return props[modelData.key] !== undefined ? props[modelData.key] : modelData.default;
+                            }
+                            Layout.fillWidth: true
+                            sourceComponent: modelData.type === "size" ? sizeControl : modelData.type === "bool" ? boolControl : modelData.type === "text" ? textControl : enumControl
+                            Component {
+                                id: sizeControl
+                                NumberField {
+                                    language: texts
+                                    label: page.names.t(prop.modelData.labelKey)
+                                    from: prop.modelData.key === "thickness" ? 1 : 6
+                                    to: prop.modelData.key === "thickness" ? 24 : 120
+                                    value: page.selectedElement ? page.sizePx(page.selectedElement, prop.modelData.key, prop.value) : 0
+                                    automatic: typeof prop.value !== "number"
+                                    onEdited: function (v) { page.setItemProp(prop.modelData.key, v); }
+                                    onCleared: page.setItemProp(prop.modelData.key, prop.modelData.default)
+                                }
+                            }
+                            Component {
+                                id: boolControl
+                                QQC2.CheckBox {
+                                    text: page.names.t(prop.modelData.labelKey)
+                                    checked: prop.value === true
+                                    onToggled: page.setItemProp(prop.modelData.key, checked)
+                                }
+                            }
+                            Component {
+                                id: textControl
+                                QQC2.TextField {
+                                    placeholderText: page.names.t(prop.modelData.labelKey)
+                                    text: prop.value || ""
+                                    onTextEdited: page.setItemProp(prop.modelData.key, text)
+                                }
+                            }
+                            Component {
+                                id: enumControl
+                                Choice {
+                                    label: page.names.t(prop.modelData.labelKey)
+                                    model: page.options(prop.modelData.options)
+                                    value: prop.value
+                                    onPicked: function (v) { page.setItemProp(prop.modelData.key, v); }
+                                }
+                            }
+                        }
+                    }
+                    Choice {
+                        visible: !!page.selectedElement
+                        label: page.tr("When space is tight")
+                        model: [{ value: "keep", text: page.tr("Always show") }, { value: "hideTight", text: page.tr("Hide it") }]
+                        value: page.selectedElement ? page.selectedElement.fit : "keep"
+                        onPicked: function (v) { page.setItemFit(v); }
+                    }
+                    Kirigami.Heading {
+                        visible: !!page.selectedElement
+                        level: 4
+                        text: page.tr("Exact placement")
+                    }
+                    Repeater {
+                        model: [
+                            { key: "before", label: "Space before", from: -40, to: 80, base: 0 },
+                            { key: "after", label: "Space after", from: -40, to: 80, base: 0 },
+                            { key: "shift", label: "Move down or up", from: -40, to: 40, base: 0 },
+                            { key: "opacity", label: "Opacity", from: 10, to: 100, base: 1, factor: 100, suffix: "%" }
+                        ]
+                        delegate: NumberField {
+                            required property var modelData
+                            readonly property int factor: modelData.factor || 1
+                            visible: !!page.selectedElement
+                            language: texts
+                            label: page.tr(modelData.label)
+                            suffix: modelData.suffix || "px"
+                            from: modelData.from
+                            to: modelData.to
+                            value: Math.round(page.styleValue(modelData.key, modelData.base) * factor)
+                            automatic: page.styleValue(modelData.key, undefined) === undefined
+                            onEdited: function (v) { page.setStyle(modelData.key, v / factor); }
+                            onCleared: page.setStyle(modelData.key, undefined)
+                        }
+                    }
+                    NumberField {
+                        visible: !!page.selectedElement && (Registry.isText(page.selectedElement.type) || page.selectedElement.type === "dua")
+                        language: texts
+                        label: page.tr("Text weight")
+                        suffix: ""
+                        from: 300
+                        to: 800
+                        value: page.styleValue("weight", 400)
+                        automatic: page.styleValue("weight", undefined) === undefined
+                        onEdited: function (v) { page.setStyle("weight", v); }
+                        onCleared: page.setStyle("weight", undefined)
+                    }
+                    RowLayout {
+                        visible: !!page.selectedElement && Registry.takesColor(page.selectedElement.type)
+                        QQC2.CheckBox {
+                            text: page.tr("Own color")
+                            checked: page.styleValue("color", "") !== ""
+                            onToggled: page.setStyle("color", checked ? previewTokens.accentColor.toString() : undefined)
+                        }
+                        KQuickControls.ColorButton {
+                            visible: page.styleValue("color", "") !== ""
+                            showAlphaChannel: false
+                            color: page.styleValue("color", "#000000")
+                            onAccepted: function (color) { page.setStyle("color", color.toString().substring(0, 7)); }
+                        }
+                    }
+                    QQC2.Button {
+                        visible: !!page.selectedElement && !!page.selectedElement.style
+                        text: page.tr("Reset exact placement")
+                        icon.name: "edit-reset-symbolic"
+                        onClicked: page.clearStyle()
+                    }
+                }
+
+                Panel { // ---- New blocks ----
+                    Hint { text: page.tr("Drag a block into the layout, or click it to add it below.") }
+                    Repeater {
+                        model: Registry.groups()
+                        delegate: ColumnLayout {
+                            id: group
+                            required property string modelData
+                            Layout.fillWidth: true
+                            spacing: Kirigami.Units.smallSpacing
+                            QQC2.Label { text: page.names.t("group." + group.modelData); opacity: 0.75 }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: Kirigami.Units.smallSpacing
+                                Repeater {
+                                    model: Registry.list().filter(function (e) { return e.group === group.modelData; })
+                                    delegate: QQC2.Button {
+                                        id: tile
+                                        required property var modelData
+                                        text: page.elementLabel(modelData.type)
+                                        onClicked: page.addElement(modelData.type)
+                                        MouseArea {
+                                            id: tileMouse
+                                            anchors.fill: parent
+                                            preventStealing: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            property point from
+                                            onPressed: function (event) { from = Qt.point(event.x, event.y); }
+                                            onPositionChanged: function (event) {
+                                                if (!canvas.drag && Math.abs(event.x - from.x) + Math.abs(event.y - from.y) > 8) {
+                                                    canvas.begin({ type: tile.modelData.type });
+                                                }
+                                                canvas.dragTo(tileMouse, event.x, event.y);
+                                            }
+                                            onReleased: {
+                                                if (canvas.drag) {
+                                                    canvas.end();
+                                                } else {
+                                                    page.addElement(tile.modelData.type);
+                                                }
+                                            }
+                                            onCanceled: canvas.cancel()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Panel { // ---- Ready layouts ----
+                    Hint { text: page.tr("Choosing a layout replaces the blocks you see. Undo brings them back.") }
+                    LayoutCard {
+                        visible: page.savedPresetName === "custom"
+                        title: page.tr("Your saved layout")
+                        layoutData: LayoutModel.load(page.savedJson).surfaces[page.currentSurface]
+                        inUse: true
+                        current: JSON.stringify(layoutData) === JSON.stringify(page.currentLayout)
+                        onChosen: page.edit(function (s, doc) { doc.surfaces[page.currentSurface] = LayoutModel.load(page.savedJson).surfaces[page.currentSurface]; })
+                    }
+                    Repeater {
+                        model: Presets.list()
+                        delegate: LayoutCard {
+                            required property string modelData
+                            title: page.presetTexts[modelData][0]
+                            hint: page.presetTexts[modelData][1]
+                            layoutData: Presets.get(modelData)[page.currentSurface]
+                            inUse: page.savedPresetName === modelData
+                            current: page.currentPresetName === modelData
+                            onChosen: page.applyPreset(modelData)
+                        }
                     }
                 }
             }
         }
+
+        // The block being dragged
+        Rectangle {
+            visible: !!canvas.drag
+            readonly property point at: visible ? canvas.mapToItem(body, canvas.pointer.x, canvas.pointer.y) : Qt.point(0, 0)
+            x: at.x + 10
+            y: at.y + 10
+            width: ghostLabel.implicitWidth + 20
+            height: ghostLabel.implicitHeight + 10
+            radius: Kirigami.Units.cornerRadius
+            color: Kirigami.Theme.highlightColor
+            opacity: 0.92
+            QQC2.Label {
+                id: ghostLabel
+                anchors.centerIn: parent
+                text: canvas.drag ? page.elementLabel(canvas.drag.type) : ""
+                color: Kirigami.Theme.highlightedTextColor
+            }
+        }
+    }
+
+    component LayoutCard: QQC2.AbstractButton {
+        id: card
+        property string title
+        property string hint
+        property var layoutData: ({ sections: [] })
+        property bool inUse: false
+        property bool current: false
+        signal chosen()
+        Layout.fillWidth: true
+        implicitHeight: cardRow.implicitHeight + 16
+        onClicked: chosen()
+        Accessible.name: title
+        background: Rectangle {
+            radius: Kirigami.Units.cornerRadius
+            color: Kirigami.Theme.alternateBackgroundColor
+            border.width: card.current ? 2 : 1
+            border.color: card.current || card.hovered || card.activeFocus ? Kirigami.Theme.highlightColor
+                : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.15)
+        }
+        contentItem: Item {
+            RowLayout {
+                id: cardRow
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.margins: 6
+                spacing: Kirigami.Units.largeSpacing
+                Item {
+                    id: thumb
+                    Layout.preferredWidth: Math.round(card.width * 0.36)
+                    Layout.preferredHeight: page.currentSurface === "panelHorizontal" ? 34 : 92
+                    clip: true
+                    Ui.SurfaceView {
+                        anchors.centerIn: parent
+                        width: page.currentSurface === "full" ? 324 : implicitWidth
+                        scale: Math.min(1, thumb.width / Math.max(1, width), thumb.height / Math.max(1, implicitHeight))
+                        surface: page.currentSurface
+                        compact: page.currentSurface !== "full"
+                        constraintWidth: page.currentSurface === "full" ? 324 : 200
+                        layout: card.layoutData
+                        prayerState: page.previewState
+                        tokens: systemTokens
+                        l10n: page.l10n
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+                    QQC2.Label { Layout.fillWidth: true; text: card.title; font.bold: true; wrapMode: Text.WordWrap }
+                    QQC2.Label { Layout.fillWidth: true; visible: text.length > 0; text: card.hint; wrapMode: Text.WordWrap; opacity: 0.75; font: Kirigami.Theme.smallFont }
+                    QQC2.Label {
+                        visible: card.inUse || card.current
+                        text: card.inUse && card.current ? page.tr("In use") + " ✓" : card.inUse ? page.tr("In use") : page.tr("Selected")
+                        color: card.inUse ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.highlightColor
+                        font: Kirigami.Theme.smallFont
+                    }
+                }
+            }
+        }
+    }
+    Ui.ThemeTokens { // cards sit on the settings background, not on a theme's
+        id: systemTokens
+        appearance: ({ colorSource: "system" })
+        bundledFamily: bundledFonts.family
+        bundledArabicFamily: bundledFonts.arabicFamily
+        bundledDisplayFamily: bundledFonts.displayFamily
+        language: page.previewLanguage
     }
 }

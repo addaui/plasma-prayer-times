@@ -62,7 +62,8 @@ QtObject {
     readonly property color textColor: custom ? _presetText : Kirigami.Theme.textColor
     readonly property color mutedColor: custom ? _presetMuted : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.64)
     readonly property color accentColor: custom ? _presetAccent : Kirigami.Theme.highlightColor
-    readonly property color onAccentColor: custom ? _presetOnAccent : Kirigami.Theme.highlightedTextColor
+    // Not "onAccentColor": QML takes on+Capital for a signal handler and never sets it.
+    readonly property color accentInk: custom ? _presetOnAccent : Kirigami.Theme.highlightedTextColor
     readonly property color trackColor: custom ? _presetTrack : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.14)
     // The unlit part of the sun path: a line, so it needs more presence than a track.
     readonly property color curveColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.38)
@@ -94,15 +95,22 @@ QtObject {
     readonly property real cardPadding: Math.round(18 * scale)
 
     // Reem Kufi only at sizes where its geometry reads; small text stays in the text face.
+    // A number is an exact size in px at 100% text size; names follow the system font.
     function isDisplaySize(size) {
+        if (typeof size === "number") {
+            return size >= 21;
+        }
         return size === "l" || size === "xl" || size === "xxl";
     }
 
     function displayPx(size) {
-        return Math.round(fontPx(size) / textScale);
+        return typeof size === "number" ? fontPx(size) : Math.round(fontPx(size) / textScale);
     }
 
     function fontPx(size) {
+        if (typeof size === "number") {
+            return Math.max(6, Math.round(size * scale));
+        }
         switch (size) {
         case "xs": return pxXS;
         case "s": return pxS;
@@ -115,6 +123,9 @@ QtObject {
     }
 
     function iconPx(size) {
+        if (typeof size === "number") {
+            return Math.max(6, Math.round(size * scale));
+        }
         var base;
         switch (size) {
         case "xs": base = 16; break;
@@ -129,6 +140,9 @@ QtObject {
     }
 
     function gap(gap) {
+        if (typeof gap === "number") {
+            return Math.round(gap * scale);
+        }
         switch (gap) {
         case "xs": return gapXS;
         case "s": return gapS;
@@ -136,6 +150,14 @@ QtObject {
         case "l": return gapL;
         default: return gapS;
         }
+    }
+
+    // An element's own color and weight, or what its emphasis gives it.
+    function inkOf(element, emphasis) {
+        return element && element.style && element.style.color ? element.style.color : colorFor(emphasis);
+    }
+    function weightOf(element, normal) {
+        return element && element.style && element.style.weight ? element.style.weight : normal;
     }
 
     function colorFor(emphasis) {

@@ -7,6 +7,7 @@ import "code/PrayerEngine.js" as PrayerEngine
 import "code/L10n.js" as L10n
 import "code/LayoutModel.js" as LayoutModel
 import "code/Notifications.js" as Notifications
+import "code/Duas.js" as Duas
 import "code/CityPresets.js" as CityPresets
 
 PlasmoidItem {
@@ -102,6 +103,7 @@ PlasmoidItem {
             root.lastTickMs = tickMs;
             root.now = new Date(tickMs);
             root.checkNotifications(previousMs, tickMs);
+            root.checkDua(previousMs, tickMs);
         }
     }
 
@@ -135,8 +137,98 @@ PlasmoidItem {
         notification.sendEvent();
     }
 
+    // ---- Athan ----
+    property string athanPrayer: "" // set while it plays
+    property QtObject athanNotification: null
+    Loader {
+        id: athan
+        active: false
+        source: "AthanPlayer.qml"
+        Binding { target: athan.item; property: "volume"; value: root.cfg.athanVolume; when: athan.item !== null }
+        Connections {
+            target: athan.item
+            function onFinished() {
+                root.endAthan();
+                if (root.cfg.athanDua) {
+                    root.notifyDua(Duas.AFTER_ATHAN, "notify.afterAthan");
+                }
+            }
+            function onErrorChanged() {
+                if (athan.item.error.length > 0) {
+                    console.warn("Prayer Times: the athan recording could not be played:", athan.item.error);
+                    root.athanFailed(root.athanPrayer);
+                }
+            }
+        }
+    }
+    // Without sound, still say that the time has come.
+    function athanFailed(name) {
+        endAthan();
+        sendNotification(l10n.template("notify.atTitle", { prayer: name }), l10n.t("notify.atBody"));
+    }
+    Component {
+        id: athanNotificationComponent
+        Notification {
+            id: playing
+            componentName: "plasma_workspace"
+            eventId: "notification"
+            iconName: "preferences-system-time"
+            flags: Notification.Persistent
+            autoDelete: false
+            property string stopText
+            actions: NotificationAction {
+                label: playing.stopText
+                onActivated: root.stopAthan()
+            }
+        }
+    }
+    function startAthan(file, name) {
+        endAthan();
+        athan.active = true;
+        if (!athan.item) {
+            console.warn("Prayer Times: Qt Multimedia is not installed, so the athan cannot play");
+            athanFailed(name);
+            return;
+        }
+        athanPrayer = name;
+        athanNotification = athanNotificationComponent.createObject(root, {
+            title: l10n.template("notify.atTitle", { prayer: name }),
+            text: l10n.t("notify.atBody"),
+            stopText: l10n.t("athan.stop")
+        });
+        athanNotification.sendEvent();
+        athan.item.play(file);
+    }
+    function stopAthan() {
+        if (athan.item) {
+            athan.item.stop();
+        }
+        endAthan();
+    }
+    function endAthan() {
+        athanPrayer = "";
+        if (athanNotification) {
+            var old = athanNotification;
+            athanNotification = null;
+            old.close();
+            old.destroy(1000);
+        }
+    }
+
+    // ---- Duas ----
+    function notifyDua(dua, titleKey) {
+        var arabic = l10n.lang === "ar";
+        sendNotification(l10n.t(titleKey), (arabic ? dua.ar : dua.en) + "\n" + (arabic ? dua.sourceAr : dua.sourceEn));
+    }
+    function checkDua(previousMs, nowMs) {
+        var dua = Duas.due(nowMs, previousMs, { enabled: cfg.duaEnabled, count: cfg.duaPerDay, from: cfg.duaFrom, to: cfg.duaTo });
+        if (dua) {
+            notifyDua(dua, "notify.duaTitle");
+        }
+    }
+
     function checkNotifications(previousMs, nowMs) {
-        if (!cfg.notificationsEnabled) {
+        if (!cfg.notificationsEnabled && !cfg.athanEnabled) {
             return;
         }
         var current = PrayerEngine.computeState(nowMs, engineConfig);
@@ -145,8 +237,8 @@ PlasmoidItem {
         }
         var events = Notifications.dueEvents(nowMs, previousMs, current, {
             enabled: true,
-            atTime: cfg.notifyAtPrayer !== false,
-            preMinutes: cfg.notifyPreMinutes
+            atTime: cfg.athanEnabled || cfg.notifyAtPrayer !== false,
+            preMinutes: cfg.notificationsEnabled ? cfg.notifyPreMinutes : 0
         });
         for (var i = 0; i < events.length; i++) {
             var event = events[i];
@@ -155,6 +247,9 @@ PlasmoidItem {
                 continue;
             }
             root.firedNotifications[key] = true;
+            var athanFile = Notifications.athanFor([event], nowMs, {
+                enabled: cfg.athanEnabled, file: cfg.athanFile, fajrFile: cfg.athanFajrFile, prayers: cfg.athanPrayers.split(",")
+            });
             var name = l10n.prayer(event.id, {
                 isJumuah: event.isFriday && event.id === "dhuhr",
                 tomorrow: event.isTomorrow,
@@ -165,7 +260,9 @@ PlasmoidItem {
                     l10n.template("notify.preTitle", { prayer: name, duration: l10n.duration(event.preMinutes, false) }),
                     l10n.t("notify.preBody")
                 );
-            } else {
+            } else if (athanFile) {
+                root.startAthan(athanFile, name); // brings its own notification, with a stop button
+            } else if (cfg.notificationsEnabled && cfg.notifyAtPrayer !== false) {
                 root.sendNotification(
                     l10n.template("notify.atTitle", { prayer: name }),
                     l10n.t("notify.atBody")
@@ -211,5 +308,7 @@ PlasmoidItem {
         preview: false
         appletMode: true
         onConfigureRequested: root.openConfiguration()
+        athanText: root.athanPrayer ? root.l10n.template("athan.playing", { prayer: root.athanPrayer }) : ""
+        onStopAthanRequested: root.stopAthan()
     }
 }

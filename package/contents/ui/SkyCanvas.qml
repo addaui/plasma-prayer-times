@@ -62,27 +62,6 @@ Canvas {
         disc(ctx, x, y, r);
     }
 
-    // The lit part of the moon, from new (0) through full (0.5) and back.
-    function moon(ctx, x, y, r, phase) {
-        ctx.fillStyle = "rgba(180,196,245,0.16)";
-        disc(ctx, x, y, r);
-        var side = phase <= 0.5 ? 1 : -1;
-        var terminator = Math.cos(phase * 2 * Math.PI) * r * side;
-        ctx.beginPath();
-        for (var i = 0; i <= 48; i++) {
-            var a = i <= 24 ? -Math.PI / 2 + Math.PI * i / 24 : Math.PI / 2 - Math.PI * (i - 24) / 24;
-            var px = Math.cos(a) * (i <= 24 ? r * side : terminator);
-            if (i === 0) {
-                ctx.moveTo(x + px, y + Math.sin(a) * r);
-            } else {
-                ctx.lineTo(x + px, y + Math.sin(a) * r);
-            }
-        }
-        ctx.closePath();
-        ctx.fillStyle = "#EEF1FF";
-        ctx.fill();
-    }
-
     function minaret(ctx, x, h) {
         ctx.fillRect(x - 2, -h, 4, h);
         ctx.fillRect(x - 3.5, -h * 0.72, 7, 2);
@@ -198,7 +177,7 @@ Canvas {
             var m = place(v.moon);
             var full = (1 - Math.cos(v.moon.phase * 2 * Math.PI)) / 2;
             glow(ctx, m.x, m.y, 62, "#9FB4F0", 0.12 + 0.2 * full);
-            moon(ctx, m.x, m.y, 12, v.moon.phase);
+            Sky.drawMoon(ctx, m.x, m.y, 12, v.moon.phase);
         }
         if (v.stars < 1) {
             var s = place(v.sun);

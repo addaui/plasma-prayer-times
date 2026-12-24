@@ -18,7 +18,8 @@ var EMPHASES = [
 ];
 
 function sizeProp(defaultSize) {
-    return { key: "size", labelKey: "prop.size", type: "enum", options: SIZES, default: defaultSize };
+    // Names are defaults that follow the system font; the editor stores px numbers.
+    return { key: "size", labelKey: "prop.size", type: "size", options: SIZES, default: defaultSize };
 }
 
 function emphasisProp(defaultEmphasis) {
@@ -100,7 +101,7 @@ var ELEMENTS = [
                 ]
             },
             {
-                key: "thickness", labelKey: "prop.thickness", type: "enum", default: "m",
+                key: "thickness", labelKey: "prop.thickness", type: "size", default: "m",
                 options: [
                     { value: "s", labelKey: "opt.s" },
                     { value: "m", labelKey: "opt.m" },
@@ -112,7 +113,7 @@ var ELEMENTS = [
                 visibleWhen: { key: "variant", equals: "ring" }
             },
             {
-                key: "size", labelKey: "prop.size", type: "enum", options: SIZES, default: "l",
+                key: "size", labelKey: "prop.size", type: "size", options: SIZES, default: "l",
                 visibleWhen: { key: "variant", equals: "ring" }
             }
         ]
@@ -233,6 +234,19 @@ var ELEMENTS = [
         ]
     },
     {
+        type: "dua",
+        component: "Dua.qml",
+        labelKey: "el.dua",
+        group: "visual",
+        defaultFit: "keep",
+        fillWidth: true,
+        props: [
+            sizeProp("s"),
+            emphasisProp("primary"),
+            { key: "showSource", labelKey: "prop.showSource", type: "bool", default: true }
+        ]
+    },
+    {
         type: "ornament",
         component: "Ornament.qml",
         labelKey: "el.ornament",
@@ -318,6 +332,11 @@ function fitOptions() {
         { value: "keep", labelKey: "opt.keep" },
         { value: "hideTight", labelKey: "opt.hideTight" }
     ];
+}
+
+// Which exact-value controls make sense for a type.
+function takesColor(type) {
+    return type === "next.icon" || type === "ornament" || type === "progress" || type === "dua" || isText(type);
 }
 
 function propsFor(type) {

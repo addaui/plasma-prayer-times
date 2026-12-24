@@ -8,35 +8,6 @@ SceneBase {
     implicitWidth: Math.round(327 * unit)
     implicitHeight: column.implicitHeight
 
-    readonly property double targetMs: hovered ? hovered.time : valid ? Math.floor(prayerState.now / 60000) * 60000 : 0
-    // Pointing at a prayer sends the sun there; the clock's own ticks just jump.
-    property double viewMs: 0
-    property bool ready: false
-    Component.onCompleted: {
-        viewMs = targetMs;
-        ready = true;
-    }
-    onTargetMsChanged: {
-        if (!ready) {
-            return;
-        }
-        travel.stop();
-        if (motion > 0 && Math.abs(targetMs - viewMs) > 120000) {
-            travel.from = viewMs;
-            travel.to = targetMs;
-            travel.start();
-        } else {
-            viewMs = targetMs;
-        }
-    }
-    NumberAnimation {
-        id: travel
-        target: root
-        property: "viewMs"
-        duration: root.motion * 4
-        easing.type: Easing.InOutCubic
-    }
-
     ColumnLayout {
         id: column
         anchors.fill: parent

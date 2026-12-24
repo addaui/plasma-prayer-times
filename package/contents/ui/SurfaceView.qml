@@ -12,6 +12,8 @@ ColumnLayout {
     property var l10n
     property bool compact: false
     property real constraintWidth: 0
+    // Set by the settings page so that a click selects the element.
+    property QtObject editor: null
     // Panel thickness, when the sections must fit in it. 0 = no limit.
     property real fitHeight: 0
 
@@ -20,7 +22,7 @@ ColumnLayout {
 
     LayoutMirroring.enabled: isRtl
     LayoutMirroring.childrenInherit: true
-    readonly property real normalSpacing: compact ? tokens.gap("xs") : tokens.gap("m")
+    readonly property real normalSpacing: layout && layout.spacing !== undefined ? tokens.gap(layout.spacing) : compact ? tokens.gap("xs") : tokens.gap("m")
     // Naskh line boxes are mostly air. In a thin panel, let the boxes overlap
     // so that the letters, rather than the boxes, fit the height.
     spacing: {
@@ -45,6 +47,10 @@ ColumnLayout {
         model: surfaceRoot.sections
         SectionView {
             required property var modelData
+            required property int index
+            sectionIndex: index
+            editor: surfaceRoot.editor
+            Layout.topMargin: modelData.before ? surfaceRoot.tokens.gap(modelData.before) : 0
             Layout.fillWidth: true
             section: modelData
             surface: surfaceRoot.surface

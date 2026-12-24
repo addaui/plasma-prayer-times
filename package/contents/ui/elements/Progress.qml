@@ -10,15 +10,16 @@ Item {
 
     readonly property var props: element && element.props ? element.props : ({})
     readonly property string variant: props.variant || "line"
-    readonly property string thicknessKey: props.thickness || "m"
-    readonly property real thick: (thicknessKey === "s" ? 3 : thicknessKey === "l" ? 7 : 5) * (tokens ? tokens.scale : 1)
+    readonly property var thickness: props.thickness || "m"
+    readonly property real thick: (typeof thickness === "number" ? thickness : thickness === "s" ? 3 : thickness === "l" ? 7 : 5) * (tokens ? tokens.scale : 1)
     readonly property real lineMinWidth: tokens ? Math.round(tokens.gap("xl") * 6) : 108
-    readonly property real ringSize: tokens ? Math.max(tokens.iconPx(props.size || "l"), Math.round(tokens.gap("xl") * 2.6)) : 64
+    readonly property real ringSize: tokens ? (typeof props.size === "number" ? tokens.iconPx(props.size) : Math.max(tokens.iconPx(props.size || "l"), Math.round(tokens.gap("xl") * 2.6))) : 64
     readonly property real progress: prayerState && prayerState.isValid ? Math.max(0, Math.min(1, prayerState.progress || 0)) : 0
 
     // Explicit bindings so the Canvas repaints when the theme or progress changes.
     readonly property color ringTrackColor: tokens ? tokens.trackColor : "#22000000"
-    readonly property color ringAccentColor: tokens ? tokens.accentColor : "#0F6B4F"
+    readonly property color ringAccentColor: tokens ? tokens.inkOf(element, "accent") : "#0F6B4F"
+    onThickChanged: ringCanvas.requestPaint()
     readonly property real ringFontPx: tokens ? tokens.fontPx("s") : 13
     readonly property string percentText: prayerState && prayerState.isValid && l10n ? l10n.percent(progress) : ""
 
@@ -40,7 +41,7 @@ Item {
             prayerState: root.prayerState
             tokens: root.tokens
             l10n: root.l10n
-            lineWidth: root.thicknessKey === "s" ? 1.5 : root.thicknessKey === "l" ? 3.5 : 2.5
+            lineWidth: typeof root.thickness === "number" ? root.thickness / 2 : root.thickness === "s" ? 1.5 : root.thickness === "l" ? 3.5 : 2.5
         }
     }
 

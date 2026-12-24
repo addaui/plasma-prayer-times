@@ -25,6 +25,10 @@ var strings = {
     "notify.atBody": "The prayer time has entered.",
     "notify.preTitle": "{prayer} in {duration}",
     "notify.preBody": "Prayer time reminder.",
+    "notify.duaTitle": "Dua",
+    "notify.afterAthan": "Dua after the athan",
+    "athan.stop": "Stop the athan",
+    "athan.playing": "{prayer} athan",
     "notify.testTitle": "Prayer Times test notification",
     "notify.testBody": "Notifications are working. You can enable prayer reminders in the widget settings.",
 
@@ -89,6 +93,7 @@ var strings = {
     "el.customText": "Custom text",
     "el.ornament": "Ornament",
     "el.divider": "Divider",
+    "el.dua": "Dua",
 
     "prop.size": "Size",
     "prop.emphasis": "Emphasis",
@@ -104,6 +109,7 @@ var strings = {
     "prop.showTomorrowHint": "Say \"Fajr tomorrow\" after Isha",
     "prop.style": "Style",
     "prop.text": "Text",
+    "prop.showSource": "Show the source",
     "prop.fit": "When space is tight",
     "prop.direction": "Direction",
     "prop.align": "Alignment",

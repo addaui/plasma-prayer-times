@@ -13,7 +13,10 @@ Item {
     property bool preview: false
     property bool appletMode: false
 
+    property string athanText: "" // shown with a stop button while it plays
+
     signal configureRequested()
+    signal stopAthanRequested()
 
     readonly property bool invalid: !prayerState || prayerState.isValid === false
     readonly property int itemCount: {
@@ -61,7 +64,8 @@ Item {
     property string sceneHover: ""
     readonly property bool sceneMode: scene.length > 0 && !invalid
     readonly property bool isRtl: l10n ? l10n.isRtl : false
-    readonly property real pad: tokens ? tokens.cardPadding : 18
+    property QtObject editor: null // see SurfaceView
+    readonly property real pad: !tokens ? 18 : layout && layout.padding !== undefined ? tokens.gap(layout.padding) : tokens.cardPadding
     readonly property real uiScale: tokens ? tokens.scale : 1
     readonly property real statusWidth: Math.max(minWidth, Math.round(330 * uiScale))
     readonly property real naturalWidth: statusMode ? statusWidth : sceneMode ? Math.ceil(sceneLoader.implicitWidth) : Math.ceil(surfaceView.implicitWidth + pad * 2)
@@ -123,38 +127,33 @@ Item {
     Loader {
         id: sceneLoader
         anchors.fill: parent
-        active: fullRoot.sceneMode
-        sourceComponent: fullRoot.scene === "ufuq" ? ufuqScene : fullRoot.scene === "khatt" ? khattScene : zellijScene
+        readonly property string wanted: fullRoot.sceneMode ? "Scene" + fullRoot.scene.charAt(0).toUpperCase() + fullRoot.scene.slice(1) + ".qml" : ""
+        // Created with its data, so that its first size is already right.
+        function load() {
+            setSource(wanted.length > 0 ? Qt.resolvedUrl(wanted) : "", {
+                tokens: fullRoot.tokens, l10n: fullRoot.l10n, prayerState: fullRoot.prayerState,
+                cardRadius: background.radius, hoveredId: fullRoot.sceneHover
+            });
+        }
+        onWantedChanged: load()
+        Component.onCompleted: load()
     }
-    Component {
-        id: ufuqScene
-        SceneUfuq {
-            prayerState: fullRoot.prayerState
-            tokens: fullRoot.tokens
-            l10n: fullRoot.l10n
-            hoveredId: fullRoot.sceneHover
-            cardRadius: background.radius
+    component SceneBinding: Binding {
+        target: sceneLoader.item
+        when: sceneLoader.item !== null
+    }
+    SceneBinding { property: "tokens"; value: fullRoot.tokens }
+    SceneBinding { property: "l10n"; value: fullRoot.l10n }
+    SceneBinding { property: "prayerState"; value: fullRoot.prayerState }
+    SceneBinding { property: "cardRadius"; value: background.radius }
+    Connections { // not a binding: pointing at a prayer changes it from inside
+        target: fullRoot
+        function onSceneHoverChanged() {
+            if (sceneLoader.item) {
+                sceneLoader.item.hoveredId = fullRoot.sceneHover;
+            }
         }
     }
-    Component {
-        id: khattScene
-        SceneKhatt {
-            prayerState: fullRoot.prayerState
-            tokens: fullRoot.tokens
-            l10n: fullRoot.l10n
-            hoveredId: fullRoot.sceneHover
-        }
-    }
-    Component {
-        id: zellijScene
-        SceneZellij {
-            prayerState: fullRoot.prayerState
-            tokens: fullRoot.tokens
-            l10n: fullRoot.l10n
-            hoveredId: fullRoot.sceneHover
-        }
-    }
-
     SurfaceView {
         id: surfaceView
         visible: !fullRoot.statusMode && !fullRoot.sceneMode
@@ -169,6 +168,7 @@ Item {
         prayerState: fullRoot.prayerState
         tokens: fullRoot.tokens
         l10n: fullRoot.l10n
+        editor: fullRoot.editor
         compact: false
     }
 
@@ -228,6 +228,33 @@ Item {
             Layout.topMargin: Math.round((fullRoot.tokens ? fullRoot.tokens.gap("m") : 8) * 0.5)
             text: fullRoot.l10n ? fullRoot.l10n.t("status.openSettings") : "Open settings"
             onClicked: fullRoot.configureRequested()
+        }
+    }
+
+    QQC2.AbstractButton {
+        id: athanBar
+        visible: fullRoot.athanText.length > 0
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 8
+        implicitHeight: Math.round(44 * fullRoot.uiScale)
+        onClicked: fullRoot.stopAthanRequested()
+        Accessible.name: fullRoot.l10n ? fullRoot.l10n.t("athan.stop") : ""
+        background: Rectangle {
+            radius: Math.max(4, background.radius - 6)
+            color: fullRoot.tokens ? fullRoot.tokens.accentColor : "green"
+        }
+        contentItem: RowLayout {
+            component Line: Text {
+                font.family: fullRoot.tokens ? fullRoot.tokens.fontFamily : ""
+                font.pixelSize: fullRoot.tokens ? fullRoot.tokens.pxS : 13
+                font.weight: Font.DemiBold
+                color: fullRoot.tokens ? fullRoot.tokens.accentInk : "white"
+                textFormat: Text.PlainText
+            }
+            Line { Layout.leftMargin: 8; Layout.fillWidth: true; text: fullRoot.athanText; elide: Text.ElideRight; horizontalAlignment: Text.AlignLeft }
+            Line { Layout.rightMargin: 8; text: athanBar.Accessible.name }
         }
     }
 }

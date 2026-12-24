@@ -15,6 +15,69 @@ Rectangle {
         GradientStop { position: 1.0; color: root.theme.gradientBottom }
     }
 
+    Loader {
+        anchors.fill: parent
+        active: root.scene === "sahar"
+        sourceComponent: WallCanvas {
+            prayerState: root.prayerState
+            ms: root.prayerState.now
+            shownId: "asr"
+            isRtl: true
+            bare: true
+            radius: root.radius
+        }
+    }
+    Loader {
+        anchors.fill: parent
+        active: root.scene === "fajr"
+        sourceComponent: DawnCanvas {
+            radius: root.radius
+            tints: ThemePresets.dawn("maghrib")
+            Rectangle {
+                anchors.centerIn: parent
+                width: parent.width * 0.8
+                height: parent.height * 0.34
+                radius: 6
+                color: "#A6FFFFFF"
+                Rectangle {
+                    x: 2 + (parent.width - 4) / 6
+                    y: 2
+                    width: (parent.width - 4) / 6
+                    height: parent.height - 4
+                    radius: 4
+                    color: root.theme.accent
+                }
+            }
+        }
+    }
+    Loader {
+        anchors.fill: parent
+        active: root.scene === "layl"
+        sourceComponent: Item {
+            DialCanvas {
+                id: ring
+                anchors.centerIn: parent
+                width: parent.height * 0.98
+                height: width
+                thickness: 2
+                prayerState: root.prayerState
+                nowAngle: angleOf(root.prayerState.today.asr)
+                toAngle: angleOf(root.prayerState.today.isha)
+            }
+            Repeater {
+                model: [[0.08, 0.25], [0.16, 0.7], [0.24, 0.35], [0.8, 0.2], [0.9, 0.6], [0.76, 0.8]]
+                Rectangle {
+                    required property var modelData
+                    x: parent.width * modelData[0]
+                    y: parent.height * modelData[1]
+                    width: 2
+                    height: 2
+                    radius: 1
+                    color: "#DDE3FF"
+                }
+            }
+        }
+    }
     Rectangle {
         visible: root.scene === ""
         anchors.centerIn: parent

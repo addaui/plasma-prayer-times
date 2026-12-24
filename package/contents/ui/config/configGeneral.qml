@@ -3,16 +3,15 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
-import org.kde.notification
 import "../code/PrayerEngine.js" as PrayerEngine
 import "../code/L10n.js" as L10n
-import "../code/L10nEn.js" as L10nEn
 import "../code/CityPresets.js" as CityPresets
 
 KCM.SimpleKCM {
     id: page
 
     property string cfg_languageMode: "system"
+    property string cfg_settingsLanguage: "widget"
     property string cfg_locationName: ""
     property double cfg_latitude: 21.4225
     property double cfg_longitude: 39.8262
@@ -27,23 +26,18 @@ KCM.SimpleKCM {
     property int cfg_adjAsr: 0
     property int cfg_adjMaghrib: 0
     property int cfg_adjIsha: 0
-    property bool cfg_notificationsEnabled: false
-    property bool cfg_notifyAtPrayer: true
-    property int cfg_notifyPreMinutes: 10
 
     property bool showAdvancedLocation: false
     property bool showAdjustments: false
 
-    readonly property var uiLanguages: {
-        var loc = Qt.locale();
-        if (loc && loc.uiLanguages && loc.uiLanguages.length > 0) {
-            return loc.uiLanguages;
-        }
-        return [loc && loc.name ? loc.name : "en"];
-    }
-    readonly property string systemLang: L10n.resolveLanguage("system", uiLanguages)
+    readonly property var names: L10n.make(texts.lang, "auto", false)
     readonly property var languageModel: [
-        { value: "system", text: "Follow System — " + (systemLang === "ar" ? "العربية" : "English") },
+        { value: "system", text: tr("Follow the system ({language})", { language: L10n.resolveLanguage("system", texts.uiLanguages) === "ar" ? "العربية" : "English" }) },
+        { value: "ar", text: "العربية" },
+        { value: "en", text: "English" }
+    ]
+    readonly property var settingsLanguageModel: [
+        { value: "widget", text: tr("Same as the widget") },
         { value: "ar", text: "العربية" },
         { value: "en", text: "English" }
     ]
@@ -51,18 +45,18 @@ KCM.SimpleKCM {
         var out = [];
         for (var i = 0; i < PrayerEngine.METHODS.length; i++) {
             var id = PrayerEngine.METHODS[i];
-            out.push({ value: id, text: L10nEn.strings["method." + id] || id });
+            out.push({ value: id, text: names.t("method." + id) });
         }
         return out;
     }
     readonly property var madhabModel: [
-        { value: "shafi", text: "Shafi'i (earlier Asr)" },
-        { value: "hanafi", text: "Hanafi (later Asr)" }
+        { value: "shafi", text: tr("Shafi'i (earlier Asr)") },
+        { value: "hanafi", text: tr("Hanafi (later Asr)") }
     ]
     readonly property var digitsModel: [
-        { value: "auto", text: "Follow language" },
-        { value: "arabic", text: "Arabic-Indic (٠١٢٣)" },
-        { value: "western", text: "Western (0123)" }
+        { value: "auto", text: tr("Follow language") },
+        { value: "arabic", text: tr("Arabic-Indic (٠١٢٣)") },
+        { value: "western", text: tr("Western (0123)") }
     ]
     readonly property var cityModel: {
         var out = [];
@@ -70,12 +64,12 @@ KCM.SimpleKCM {
         for (var i = 0; i < all.length; i++) {
             out.push({
                 id: all[i].id,
-                label: CityPresets.label(all[i], "en"),
+                label: CityPresets.label(all[i], texts.lang),
                 lat: all[i].lat,
                 lon: all[i].lon
             });
         }
-        out.push({ id: "custom", label: "Custom coordinates…", lat: NaN, lon: NaN });
+        out.push({ id: "custom", label: tr("Custom coordinates…"), lat: NaN, lon: NaN });
         return out;
     }
     readonly property int cityIndex: {
@@ -93,13 +87,13 @@ KCM.SimpleKCM {
     readonly property bool customCity: page.cityIndex === page.cityModel.length - 1
     readonly property string adjustmentSummary: {
         var parts = [];
-        if (page.cfg_adjFajr !== 0) parts.push("Fajr " + page.signed(page.cfg_adjFajr));
-        if (page.cfg_adjSunrise !== 0) parts.push("Sunrise " + page.signed(page.cfg_adjSunrise));
-        if (page.cfg_adjDhuhr !== 0) parts.push("Dhuhr " + page.signed(page.cfg_adjDhuhr));
-        if (page.cfg_adjAsr !== 0) parts.push("Asr " + page.signed(page.cfg_adjAsr));
-        if (page.cfg_adjMaghrib !== 0) parts.push("Maghrib " + page.signed(page.cfg_adjMaghrib));
-        if (page.cfg_adjIsha !== 0) parts.push("Isha " + page.signed(page.cfg_adjIsha));
-        return parts.length === 0 ? "None" : parts.join(", ");
+        if (page.cfg_adjFajr !== 0) parts.push(tr("Fajr") + " " + page.signed(page.cfg_adjFajr));
+        if (page.cfg_adjSunrise !== 0) parts.push(tr("Sunrise") + " " + page.signed(page.cfg_adjSunrise));
+        if (page.cfg_adjDhuhr !== 0) parts.push(tr("Dhuhr") + " " + page.signed(page.cfg_adjDhuhr));
+        if (page.cfg_adjAsr !== 0) parts.push(tr("Asr") + " " + page.signed(page.cfg_adjAsr));
+        if (page.cfg_adjMaghrib !== 0) parts.push(tr("Maghrib") + " " + page.signed(page.cfg_adjMaghrib));
+        if (page.cfg_adjIsha !== 0) parts.push(tr("Isha") + " " + page.signed(page.cfg_adjIsha));
+        return parts.length === 0 ? tr("None") : parts.join(", ");
     }
 
     function signed(value) {
@@ -147,48 +141,57 @@ KCM.SimpleKCM {
         syncCityCombo();
     }
 
-    Component {
-        id: testNotificationComponent
-        Notification {
-            componentName: "plasma_workspace"
-            eventId: "notification"
-            iconName: "preferences-system-time"
-            autoDelete: true
-        }
+    SettingsLanguage {
+        id: texts
+        settingsMode: page.cfg_settingsLanguage
+        widgetMode: page.cfg_languageMode
     }
-
-    function sendTestNotification() {
-        var lang = L10n.resolveLanguage(page.cfg_languageMode, page.uiLanguages);
-        var l10n = L10n.make(lang, page.cfg_digitStyle, page.cfg_use24Hour);
-        var notification = testNotificationComponent.createObject(page);
-        if (!notification) {
-            return;
-        }
-        notification.title = l10n.t("notify.testTitle");
-        notification.text = l10n.t("notify.testBody");
-        notification.sendEvent();
+    function tr(text, values) {
+        return texts.tr(text, values);
     }
 
     Kirigami.FormLayout {
+        LayoutMirroring.enabled: texts.isRtl
+        LayoutMirroring.childrenInherit: true
+        QQC2.Label {
+            Kirigami.FormData.isSection: true
+            text: page.tr("Languages")
+            font.bold: true
+        }
         QQC2.ComboBox {
             id: languageCombo
-            Kirigami.FormData.label: "Language:"
+            Kirigami.FormData.label: page.tr("Widget:")
             model: page.languageModel
             textRole: "text"
             valueRole: "value"
             currentIndex: page.indexForValue(page.languageModel, page.cfg_languageMode)
             onActivated: page.cfg_languageMode = currentValue
         }
+        QQC2.ComboBox {
+            Kirigami.FormData.label: page.tr("These settings:")
+            model: page.settingsLanguageModel
+            textRole: "text"
+            valueRole: "value"
+            currentIndex: page.indexForValue(page.settingsLanguageModel, page.cfg_settingsLanguage)
+            onActivated: page.cfg_settingsLanguage = currentValue
+        }
+        QQC2.Label {
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 28
+            wrapMode: Text.WordWrap
+            opacity: 0.75
+            font: Kirigami.Theme.smallFont
+            text: page.tr("The window's own buttons, such as Apply, always use the system language.")
+        }
 
         QQC2.Label {
             Kirigami.FormData.isSection: true
-            text: "Location"
+            text: page.tr("Location")
             font.bold: true
         }
 
         QQC2.ComboBox {
             id: cityCombo
-            Kirigami.FormData.label: "City:"
+            Kirigami.FormData.label: page.tr("City:")
             Layout.preferredWidth: Kirigami.Units.gridUnit * 18
             model: page.cityModel
             textRole: "label"
@@ -202,36 +205,36 @@ KCM.SimpleKCM {
             opacity: 0.75
             font: Kirigami.Theme.smallFont
             text: page.customCity
-                ? "Using custom coordinates. Prayer times use your device's local time zone."
-                : "Choose the nearest city. Prayer times use your device's local time zone; no network or location service is used."
+                ? page.tr("Using custom coordinates. Prayer times use your device's local time zone.")
+                : page.tr("Choose the nearest city. Prayer times use your device's local time zone; no network or location service is used.")
         }
 
         QQC2.CheckBox {
-            Kirigami.FormData.label: "Advanced:"
-            text: "Custom coordinates or a custom label"
+            Kirigami.FormData.label: page.tr("Advanced:")
+            text: page.tr("Custom coordinates or a custom label")
             checked: page.showAdvancedLocation
             onClicked: page.showAdvancedLocation = checked
         }
 
         QQC2.TextField {
             visible: page.showAdvancedLocation
-            Kirigami.FormData.label: "Label:"
+            Kirigami.FormData.label: page.tr("Label:")
             Layout.preferredWidth: Kirigami.Units.gridUnit * 18
             text: page.cfg_locationName
-            placeholderText: "Automatic city name"
+            placeholderText: page.tr("Automatic city name")
             onEditingFinished: page.cfg_locationName = text
         }
 
         RowLayout {
             visible: page.showAdvancedLocation
-            Kirigami.FormData.label: "Coordinates:"
+            Kirigami.FormData.label: page.tr("Coordinates:")
             spacing: Kirigami.Units.smallSpacing
 
             QQC2.TextField {
                 id: latitudeField
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 7
                 text: page.cfg_latitude.toFixed(4)
-                placeholderText: "Latitude"
+                placeholderText: page.tr("Latitude")
                 validator: DoubleValidator { bottom: -90; top: 90; decimals: 6; notation: DoubleValidator.StandardNotation }
                 onEditingFinished: {
                     var v = parseFloat(text);
@@ -246,7 +249,7 @@ KCM.SimpleKCM {
                 id: longitudeField
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 7
                 text: page.cfg_longitude.toFixed(4)
-                placeholderText: "Longitude"
+                placeholderText: page.tr("Longitude")
                 validator: DoubleValidator { bottom: -180; top: 180; decimals: 6; notation: DoubleValidator.StandardNotation }
                 onEditingFinished: {
                     var v = parseFloat(text);
@@ -258,7 +261,7 @@ KCM.SimpleKCM {
                 }
             }
             QQC2.Button {
-                text: "Use Makkah"
+                text: page.tr("Use Makkah")
                 onClicked: {
                     page.cfg_locationName = "";
                     page.applyCoordinates(21.4225, 39.8262);
@@ -268,13 +271,13 @@ KCM.SimpleKCM {
 
         QQC2.Label {
             Kirigami.FormData.isSection: true
-            text: "Calculation"
+            text: page.tr("Calculation")
             font.bold: true
         }
 
         QQC2.ComboBox {
             id: methodCombo
-            Kirigami.FormData.label: "Method:"
+            Kirigami.FormData.label: page.tr("Method:")
             Layout.preferredWidth: Kirigami.Units.gridUnit * 18
             model: page.methodModel
             textRole: "text"
@@ -285,7 +288,7 @@ KCM.SimpleKCM {
 
         QQC2.ComboBox {
             id: madhabCombo
-            Kirigami.FormData.label: "Asr madhab:"
+            Kirigami.FormData.label: page.tr("Asr madhab:")
             model: page.madhabModel
             textRole: "text"
             valueRole: "value"
@@ -295,20 +298,20 @@ KCM.SimpleKCM {
 
         QQC2.Label {
             Kirigami.FormData.isSection: true
-            text: "Display"
+            text: page.tr("Display")
             font.bold: true
         }
 
         QQC2.CheckBox {
-            Kirigami.FormData.label: "Clock:"
-            text: "Use 24-hour time (15:47 instead of 3:47 PM)"
+            Kirigami.FormData.label: page.tr("Clock:")
+            text: page.tr("Use 24-hour time (15:47 instead of 3:47 PM)")
             checked: page.cfg_use24Hour
             onClicked: page.cfg_use24Hour = checked
         }
 
         QQC2.ComboBox {
             id: digitsCombo
-            Kirigami.FormData.label: "Digits:"
+            Kirigami.FormData.label: page.tr("Digits:")
             model: page.digitsModel
             textRole: "text"
             valueRole: "value"
@@ -317,7 +320,7 @@ KCM.SimpleKCM {
         }
 
         QQC2.SpinBox {
-            Kirigami.FormData.label: "Hijri date offset:"
+            Kirigami.FormData.label: page.tr("Hijri date offset:")
             from: -2
             to: 2
             editable: true
@@ -327,13 +330,13 @@ KCM.SimpleKCM {
 
         QQC2.Label {
             Kirigami.FormData.isSection: true
-            text: "Prayer adjustments"
+            text: page.tr("Prayer adjustments")
             font.bold: true
         }
 
         QQC2.CheckBox {
-            Kirigami.FormData.label: "Adjustments:"
-            text: "Fine-tune prayer times (minutes)"
+            Kirigami.FormData.label: page.tr("Adjustments:")
+            text: page.tr("Fine-tune prayer times (minutes)")
             checked: page.showAdjustments
             onClicked: page.showAdjustments = checked
         }
@@ -344,7 +347,7 @@ KCM.SimpleKCM {
             wrapMode: Text.WordWrap
             opacity: 0.75
             font: Kirigami.Theme.smallFont
-            text: "Current: " + page.adjustmentSummary + ". Open this only if your local mosque's timetable differs by a few minutes."
+            text: page.tr("Current: {summary}. Open this only if your local mosque's timetable differs by a few minutes.", { summary: page.adjustmentSummary })
         }
 
         QQC2.Label {
@@ -353,7 +356,7 @@ KCM.SimpleKCM {
             wrapMode: Text.WordWrap
             opacity: 0.75
             font: Kirigami.Theme.smallFont
-            text: "Positive values move a prayer later; negative values move it earlier."
+            text: page.tr("Positive values move a prayer later; negative values move it earlier.")
         }
 
         GridLayout {
@@ -362,77 +365,18 @@ KCM.SimpleKCM {
             columnSpacing: Kirigami.Units.largeSpacing
             rowSpacing: Kirigami.Units.smallSpacing
 
-            QQC2.Label { text: "Fajr" }
+            QQC2.Label { text: page.tr("Fajr") }
             QQC2.SpinBox { from: -30; to: 30; editable: true; value: page.cfg_adjFajr; onValueModified: page.cfg_adjFajr = value }
-            QQC2.Label { text: "Sunrise" }
+            QQC2.Label { text: page.tr("Sunrise") }
             QQC2.SpinBox { from: -30; to: 30; editable: true; value: page.cfg_adjSunrise; onValueModified: page.cfg_adjSunrise = value }
-            QQC2.Label { text: "Dhuhr" }
+            QQC2.Label { text: page.tr("Dhuhr") }
             QQC2.SpinBox { from: -30; to: 30; editable: true; value: page.cfg_adjDhuhr; onValueModified: page.cfg_adjDhuhr = value }
-            QQC2.Label { text: "Asr" }
+            QQC2.Label { text: page.tr("Asr") }
             QQC2.SpinBox { from: -30; to: 30; editable: true; value: page.cfg_adjAsr; onValueModified: page.cfg_adjAsr = value }
-            QQC2.Label { text: "Maghrib" }
+            QQC2.Label { text: page.tr("Maghrib") }
             QQC2.SpinBox { from: -30; to: 30; editable: true; value: page.cfg_adjMaghrib; onValueModified: page.cfg_adjMaghrib = value }
-            QQC2.Label { text: "Isha" }
+            QQC2.Label { text: page.tr("Isha") }
             QQC2.SpinBox { from: -30; to: 30; editable: true; value: page.cfg_adjIsha; onValueModified: page.cfg_adjIsha = value }
-        }
-
-        QQC2.Label {
-            Kirigami.FormData.isSection: true
-            text: "Notifications"
-            font.bold: true
-        }
-
-        QQC2.CheckBox {
-            Kirigami.FormData.label: "Reminders:"
-            text: "Enable desktop notifications"
-            checked: page.cfg_notificationsEnabled
-            onClicked: page.cfg_notificationsEnabled = checked
-        }
-
-        QQC2.Label {
-            visible: !page.cfg_notificationsEnabled
-            Layout.maximumWidth: Kirigami.Units.gridUnit * 28
-            wrapMode: Text.WordWrap
-            opacity: 0.75
-            font: Kirigami.Theme.smallFont
-            text: "Get a notification when a prayer time enters, and optionally a few minutes before."
-        }
-
-        QQC2.CheckBox {
-            visible: page.cfg_notificationsEnabled
-            Kirigami.FormData.label: "At prayer time:"
-            text: "Notify when a prayer time enters (not sunrise)"
-            checked: page.cfg_notifyAtPrayer
-            onClicked: page.cfg_notifyAtPrayer = checked
-        }
-
-        QQC2.SpinBox {
-            visible: page.cfg_notificationsEnabled
-            Kirigami.FormData.label: "Before prayer (minutes):"
-            from: 0
-            to: 60
-            stepSize: 5
-            editable: true
-            value: page.cfg_notifyPreMinutes
-            onValueModified: page.cfg_notifyPreMinutes = value
-        }
-
-        QQC2.Label {
-            visible: page.cfg_notificationsEnabled
-            Layout.maximumWidth: Kirigami.Units.gridUnit * 28
-            wrapMode: Text.WordWrap
-            opacity: 0.75
-            font: Kirigami.Theme.smallFont
-            text: "0 turns the pre-reminder off. Notifications respect Do Not Disturb and are only sent while the widget is running."
-        }
-
-        RowLayout {
-            visible: page.cfg_notificationsEnabled
-            Kirigami.FormData.label: "Test:"
-            QQC2.Button {
-                text: "Send test notification"
-                onClicked: page.sendTestNotification()
-            }
         }
     }
 }

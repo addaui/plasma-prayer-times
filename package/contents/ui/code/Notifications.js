@@ -75,6 +75,22 @@ function dueEvents(nowMs, previousMs, state, options) {
     return events;
 }
 
+// Which athan file to play for the due events, or "". Waking the computer long
+// after a prayer began must not start an athan.
+function athanFor(events, nowMs, options) {
+    if (!options || !options.enabled) {
+        return "";
+    }
+    for (var i = events.length - 1; i >= 0; i--) {
+        var event = events[i];
+        if (event.kind !== "at" || nowMs - event.time > 120000 || options.prayers.indexOf(event.id) < 0) {
+            continue;
+        }
+        return event.id === "fajr" && options.fajrFile ? options.fajrFile : options.file || "";
+    }
+    return "";
+}
+
 function eventKey(event) {
     if (!event) {
         return "";

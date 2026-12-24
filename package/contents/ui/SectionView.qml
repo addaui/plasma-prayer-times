@@ -14,6 +14,8 @@ Item {
     property bool compact: false
     property real availableWidth: 0
     property bool tightOverride: false
+    property int sectionIndex: 0
+    property QtObject editor: null
 
     readonly property var itemsList: section && section.items ? section.items : []
     readonly property string align: section && section.align ? section.align : "center"
@@ -115,6 +117,9 @@ Item {
                     align: root.align
                     surface: root.surface
                     availableWidth: root.availableWidth
+                    editor: root.editor
+                    sectionIndex: root.sectionIndex
+                    itemIndex: index
                     Layout.alignment: root.childAlignment("row")
                 }
             }
@@ -129,6 +134,7 @@ Item {
                 model: root.itemsList
                 ElementHost {
                     required property var modelData
+                    required property int index
                     element: modelData
                     prayerState: root.prayerState
                     tokens: root.tokens
@@ -139,6 +145,9 @@ Item {
                     align: root.align
                     surface: root.surface
                     availableWidth: root.availableWidth
+                    editor: root.editor
+                    sectionIndex: root.sectionIndex
+                    itemIndex: index
                     Layout.alignment: root.childAlignment("column")
                 }
             }

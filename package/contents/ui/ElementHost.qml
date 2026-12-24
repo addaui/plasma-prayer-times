@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 import "code/ElementRegistry.js" as Registry
 
 // Loads one element component from its manifest and injects shared context.
@@ -19,6 +20,20 @@ Item {
     // Where a text-like element sits in the space a stretched row gives it:
     // "fill", or "start" / "center" / "end" when it shares the row.
     property string placement: "fill"
+
+    property QtObject editor: null
+    property int sectionIndex: 0
+    property int itemIndex: 0
+    readonly property bool selected: editor !== null && editor.selectedSection === sectionIndex && editor.selectedIndex === itemIndex
+
+    // Exact adjustments from the editor.
+    readonly property var style: element && element.style ? element.style : ({})
+    opacity: style.opacity !== undefined ? style.opacity : 1
+    Layout.leftMargin: style.before && direction === "row" ? tokens.gap(style.before) : 0
+    Layout.rightMargin: style.after && direction === "row" ? tokens.gap(style.after) : 0
+    Layout.topMargin: style.before && direction !== "row" ? tokens.gap(style.before) : 0
+    Layout.bottomMargin: style.after && direction !== "row" ? tokens.gap(style.after) : 0
+    transform: Translate { y: host.style.shift ? host.tokens.gap(host.style.shift) : 0 }
 
     readonly property bool known: element && Registry.has(element.type)
     readonly property bool hiddenByFit: element && element.fit === "hideTight" && tight
@@ -90,5 +105,26 @@ Item {
         property: "availableWidth"
         value: host.availableWidth
         when: loader.item !== null && host.element && host.element.type === "prayer.list"
+    }
+
+    Loader {
+        anchors.fill: parent
+        anchors.margins: -3
+        z: 1
+        active: host.editor !== null
+        sourceComponent: MouseArea {
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: host.editor.pick(host.sectionIndex, host.itemIndex)
+            Rectangle {
+                anchors.fill: parent
+                radius: 4
+                color: "transparent"
+                border.width: host.selected ? 2 : 1
+                border.color: Kirigami.Theme.highlightColor
+                visible: host.selected || parent.containsMouse
+                opacity: host.selected ? 1 : 0.6
+            }
+        }
     }
 }

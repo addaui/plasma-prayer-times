@@ -14,10 +14,10 @@ Text {
         : "—"
     font.family: tokens ? tokens.fontFamily : ""
     font.pixelSize: tokens ? tokens.fontPx(props.size || "m") : 16
-    font.weight: Font.Medium
+    font.weight: tokens ? tokens.weightOf(element, Font.Medium) : Font.Normal
     // Fixed-width digits keep the panel steady but look loose at headline size.
     font.features: ({ "tnum": tokens && tokens.isDisplaySize(props.size || "m") ? 0 : 1 })
-    color: tokens ? tokens.colorFor(props.emphasis || "primary") : "black"
+    color: tokens ? tokens.inkOf(element, props.emphasis || "primary") : "black"
     horizontalAlignment: Text.AlignLeft // mirrored for RTL by the surface
     textFormat: Text.PlainText
     wrapMode: Text.NoWrap
